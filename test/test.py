@@ -994,6 +994,30 @@ class TestArgcomplete(unittest.TestCase):
         for cmd, output in expected_outputs:
             self.assertEqual(set(self.run_completer(make_parser(), cmd)), set(output))
 
+    def test_nargs_optional_followed_by_optional_positionals(self):
+        # argparse gives the next word to the first open positional when no later positional requires a value,
+        # so the completers of the later positionals should not run for that word.
+        def make_parser(foo_nargs, bar_nargs):
+            parser = ArgumentParser()
+            parser.add_argument("foo", choices=["foo"], nargs=foo_nargs, default="foo")
+            parser.add_argument("bar", choices=["bar"], nargs=bar_nargs, default="bar")
+            return parser
+
+        expected_outputs = (
+            ("?", "?", "prog ", ["foo", "-h", "--help"]),
+            ("?", "?", "prog foo ", ["bar", "-h", "--help"]),
+            ("?", "?", "prog foo bar ", ["-h", "--help"]),
+            ("?", "*", "prog ", ["foo", "-h", "--help"]),
+            ("?", "*", "prog foo ", ["bar", "-h", "--help"]),
+            ("?", "*", "prog foo bar ", ["bar", "-h", "--help"]),
+            ("*", "?", "prog ", ["foo", "-h", "--help"]),
+            ("*", "?", "prog foo ", ["foo", "-h", "--help"]),
+        )
+
+        for foo_nargs, bar_nargs, cmd, output in expected_outputs:
+            with self.subTest(foo_nargs=foo_nargs, bar_nargs=bar_nargs, cmd=cmd):
+                self.assertEqual(set(self.run_completer(make_parser(foo_nargs, bar_nargs), cmd)), set(output))
+
     def test_optional_nargs(self):
         def make_parser():
             parser = ArgumentParser()

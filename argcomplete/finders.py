@@ -437,15 +437,26 @@ class CompletionFinder:
             self._display_completions[candidate] = description
 
         complete_remaining_positionals = False
+        skip_remaining_positionals = False
+        positionals = parser._get_positional_actions()
         for active_action in active_actions:
             if not active_action.option_strings:  # action is a positional
+                if skip_remaining_positionals:
+                    debug("Skipping", active_action, "because an earlier positional takes the current word")
+                    continue
                 if action_is_open(active_action):
-                    # Any positional arguments after this may slide down into this action
-                    # if more arguments are added (since the user may not be done yet),
-                    # so it is extremely difficult to tell which completers to run.
-                    # Running all remaining completers will probably show more than the user wants
-                    # but it also guarantees we won't miss anything.
-                    complete_remaining_positionals = True
+                    later_positionals = positionals[positionals.index(active_action) + 1 :]
+                    if all(action.nargs in (argparse.OPTIONAL, argparse.ZERO_OR_MORE) for action in later_positionals):
+                        # No later positional requires a value, so argparse gives the current word
+                        # to this action and the later positionals cannot receive it.
+                        skip_remaining_positionals = True
+                    else:
+                        # Any positional arguments after this may slide down into this action
+                        # if more arguments are added (since the user may not be done yet),
+                        # so it is extremely difficult to tell which completers to run.
+                        # Running all remaining completers will probably show more than the user wants
+                        # but it also guarantees we won't miss anything.
+                        complete_remaining_positionals = True
                 if not complete_remaining_positionals:
                     if action_is_satisfied(active_action) and not action_is_open(active_action):
                         debug("Skipping", active_action)
