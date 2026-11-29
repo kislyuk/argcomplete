@@ -1884,7 +1884,11 @@ class TestBashGlobal(TestBash, TestBashZshGlobalBase):
 
 
 class TestZshGlobalExplicit(TestZsh, TestBashZshGlobalBase):
-    pass
+    def test_nounset(self):
+        self.sh.run_command("compdef _default -default-")
+        self.sh.run_command("set -o nounset")
+        self.assertEqual(self.sh.run_command(self.install_cmd), "")
+        self.test_simple_completion()
 
 
 class TestZshGlobalImplicit(TestZsh, TestBashZshGlobalBase):

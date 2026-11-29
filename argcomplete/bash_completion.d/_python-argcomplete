@@ -262,7 +262,7 @@ else
     # so we must explicitly call the global completion function.
     # Note $service should only ever be -default- because the comment at the top
     # registers this script as the default completer (#compdef -default-).
-    if [[ $service == -default- ]]; then
+    if [[ "${service-}" == -default- ]]; then
         _python_argcomplete_global
     fi
     # If this has been executed directly (e.g. `eval "$(activate-global-python-argcomplete --dest=-)"`)
