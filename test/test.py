@@ -1866,7 +1866,21 @@ class TestBashZshGlobalBase(TestBashZshBase):
 
 @unittest.skipIf(BASH_MAJOR_VERSION < 4, "complete -D not supported")
 class TestBashGlobal(TestBash, TestBashZshGlobalBase):
-    pass
+    def test_nounset(self):
+        super().test_nounset()
+        self.assertEqual(self.sh.run_command("\t"), "")
+        self.assertEqual(self.sh.run_command("python3'a \t\x15echo ok"), "ok\r\n")
+        self.assertEqual(self.sh.run_command("python3 -m\t\x15echo ok"), "ok\r\n")
+        self.test_redirection_completion()
+        with TempDir(prefix="test_dir_nounset", dir="."):
+            self.sh.run_command("cd " + os.getcwd())
+            with open("target.txt", "w"):
+                pass
+            for name, mode in (("bare_shebang", 0o755), ("unreadable_cmd", 0o111)):
+                with open(name, "w") as f:
+                    f.write("#!\n")
+                os.chmod(name, mode)
+                self.assertEqual(self.sh.run_command(f'./{name} targ\t"\1echo "'), f"./{name} target.txt \r\n")
 
 
 class TestZshGlobalExplicit(TestZsh, TestBashZshGlobalBase):
