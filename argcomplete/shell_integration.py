@@ -37,6 +37,7 @@ _python_argcomplete%(function_suffix)s() {
     local IFS=$'\013'
     local script="%(argcomplete_script)s"
     if [[ -n "${ZSH_VERSION-}" ]]; then
+        setopt local_options NO_BASH_REMATCH
         local completions
         completions=($(IFS="$IFS" \
             COMP_LINE="$BUFFER" \
