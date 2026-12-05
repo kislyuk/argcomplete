@@ -85,6 +85,16 @@ readline-style. Callable completers are simpler. They are called with the follow
 * ``parsed_args``: The result of argument parsing so far (the ``argparse.Namespace`` args object normally returned by
   ``ArgumentParser.parse_args()``).
 
+During completion, argcomplete skips custom ``argparse.Action`` classes by default. If a completer needs a value
+that a custom action sets in ``parsed_args``, register the action class before calling ``argcomplete.autocomplete()``.
+For example, this lets an album completer use the artist set by ``ArtistAction``.
+
+.. code-block:: python
+
+    argcomplete.safe_actions.add(ArtistAction)
+
+Only register actions that are safe to run each time the user presses ``<TAB>``.
+
 Completers can return their completions as an iterable of strings or a mapping (dict) of strings to their
 descriptions (zsh will display the descriptions as context help alongside completions). An example completer for names
 of environment variables might look like this:
