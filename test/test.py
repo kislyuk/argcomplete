@@ -1699,6 +1699,14 @@ class TestBash(TestBashZshBase, unittest.TestCase):
     def repl_provider(self):
         return bash_repl()
 
+    def test_quoted_glob_characters(self):
+        # Quoted completions are not escaped, so bash must not glob them against the current directory.
+        with TempDir(prefix="test_dir_glob", dir="."):
+            self.sh.run_command("cd " + os.getcwd())
+            open("gab", "w").close()
+            self.assertEqual(self.sh.run_command('prog glob "g\t'), "g*b\r\n")
+            self.assertEqual(self.sh.run_command("prog glob 'g\t"), "g*b\r\n")
+
     def test_midword_quote(self):
         for command, expected in (
             ("prog basic f'o\t", "foo"),
