@@ -1,3 +1,11 @@
+Changes for v3.9.1 (2026-12-10)
+===============================
+
+-  Require -P for global completion discovery. This release temporarily
+   restores Python 3.10 compatibility and introduces protections against
+   local module imports from the current working directory during global
+   completion discovery.
+
 Changes for v3.9.0 (2026-12-10)
 ===============================
 
