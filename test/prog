@@ -41,6 +41,9 @@ subparsers.add_parser("file").add_argument("arg")
 subparsers.add_parser("directory").add_argument("--path", dest="arg").completer = argcomplete.DirectoriesCompleter()
 subparsers.add_parser("break", help="break help").add_argument("arg", choices=["a:b:c", "a:b:d"])
 subparsers.add_parser("env").add_argument("arg").completer = check_environ
+subparsers.add_parser("safe-path").add_argument("arg").completer = argcomplete.ChoicesCompleter(
+    [f"value-{os.environ.get('PYTHONSAFEPATH', 'unset')}"]
+)
 subparsers.add_parser("debug").add_argument("arg").completer = print_output
 subparsers.add_parser("point", add_help=False).add_argument("arg", nargs="*").completer = get_comp_point
 
