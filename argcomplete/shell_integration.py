@@ -67,6 +67,10 @@ _python_argcomplete%(function_suffix)s() {
         if compopt +o nospace 2> /dev/null; then
             SUPPRESS_SPACE=1
         fi
+        # Completions inside quotes are not escaped, so keep the shell from globbing them.
+        local glob_was_disabled=0
+        [[ $- == *f* ]] && glob_was_disabled=1
+        set -f
         COMPREPLY=($(IFS="$IFS" \
             COMP_LINE="$COMP_LINE" \
             COMP_POINT="$COMP_POINT" \
@@ -76,7 +80,9 @@ _python_argcomplete%(function_suffix)s() {
             _ARGCOMPLETE_SHELL="bash" \
             _ARGCOMPLETE_SUPPRESS_SPACE=$SUPPRESS_SPACE \
             __python_argcomplete_run ${script:-$1}))
-        if [[ $? != 0 ]]; then
+        local argcomplete_status=$?
+        [[ $glob_was_disabled == 1 ]] || set +f
+        if [[ $argcomplete_status != 0 ]]; then
             unset COMPREPLY
         elif [[ $SUPPRESS_SPACE == 1 ]] && [[ "${COMPREPLY-}" =~ [=/:]$ ]]; then
             compopt -o nospace
