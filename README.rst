@@ -266,7 +266,7 @@ work for zsh as well.
 
 Python Support
 --------------
-Argcomplete requires Python 3.10+.
+Argcomplete requires Python 3.11+.
 
 Support for other shells
 ------------------------
