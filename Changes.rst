@@ -1,3 +1,15 @@
+Changes for v3.9.0 (2026-12-10)
+===============================
+
+-  Keep bash from globbing quoted completions (#600)
+
+-  Require Python 3.11 or newer (#602)
+
+-  Set PYTHONSAFEPATH for shell completion processes (#601)
+
+-  Fix activate-global-python-argcomplete –dest with a bare directory
+   name (#592)
+
 Changes for v3.8.0 (2026-11-21)
 ===============================
 
