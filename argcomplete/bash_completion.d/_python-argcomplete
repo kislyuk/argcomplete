@@ -46,6 +46,7 @@ __python_argcomplete_run() {
 }
 
 __python_argcomplete_run_inner() {
+    local -x PYTHONSAFEPATH=1
     if [[ -z "${_ARC_DEBUG-}" ]]; then
         "$@" 8>&1 9>&2 1>/dev/null 2>&1 </dev/null
     else

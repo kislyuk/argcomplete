@@ -91,6 +91,31 @@ class TestPowerShell(unittest.TestCase):
     def test_single_native_completion(self):
         self.check_native_quoting(["x with space "])
 
+    @unittest.skipUnless(POWERSHELL, "PowerShell (pwsh) is not installed")
+    def test_safe_path_scoped_to_completion(self):
+        registration = shellcode(
+            ["pwsh"],
+            shell="powershell",
+            argcomplete_script=(
+                "pwsh -NoProfile -Command "
+                "'Set-Content -LiteralPath $env:_ARGCOMPLETE_STDOUT_FILENAME -Value $env:PYTHONSAFEPATH'"
+            ),
+        )
+        check = """
+$line = 'pwsh '
+foreach ($previous in @($null, 'previous')) {
+    $env:PYTHONSAFEPATH = $previous
+    $result = [System.Management.Automation.CommandCompletion]::CompleteInput($line, $line.Length, $null)
+    if (($result.CompletionMatches.ListItemText -join ',') -cne '1') {
+        throw 'The completion child did not receive PYTHONSAFEPATH=1'
+    }
+    if ($env:PYTHONSAFEPATH -cne $previous) {
+        throw 'The completer did not restore PYTHONSAFEPATH'
+    }
+}
+"""
+        subprocess.run([POWERSHELL, "-NoProfile", "-NonInteractive", "-Command", registration + check], check=True)
+
     def check_native_quoting(self, candidates):
         environment = os.environ.copy()
         environment.update(

@@ -26,6 +26,7 @@ __python_argcomplete_run() {
 }
 
 __python_argcomplete_run_inner() {
+    local -x PYTHONSAFEPATH=1
     if [[ -z "${_ARC_DEBUG-}" ]]; then
         "$@" 8>&1 9>&2 1>/dev/null 2>&1 </dev/null
     else
@@ -100,11 +101,12 @@ fi
 """
 
 tcshcode = """\
-complete "%(executable)s" 'p@*@`python-argcomplete-tcsh "%(argcomplete_script)s"`@' ;
+complete "%(executable)s" 'p@*@`env PYTHONSAFEPATH=1 python-argcomplete-tcsh "%(argcomplete_script)s"`@' ;
 """
 
 fishcode = r"""
 function __fish_%(function_name)s_complete
+    set -lx PYTHONSAFEPATH 1
     set -lx _ARGCOMPLETE 1
     set -lx _ARGCOMPLETE_DFS \t
     set -lx _ARGCOMPLETE_IFS \n
@@ -134,7 +136,13 @@ Register-ArgumentCompleter -Native -CommandName %(executable)s -ScriptBlock {
     $env:_ARGCOMPLETE_SUPPRESS_SPACE = 1
     $env:_ARGCOMPLETE_IFS = "`n"
     $env:_ARGCOMPLETE_SHELL = "powershell"
-    %(argcomplete_script)s 2>&1 | Out-Null
+    $previousPythonSafePath = $env:PYTHONSAFEPATH
+    try {
+        $env:PYTHONSAFEPATH = '1'
+        %(argcomplete_script)s 2>&1 | Out-Null
+    } finally {
+        $env:PYTHONSAFEPATH = $previousPythonSafePath
+    }
 
     Get-Content -Encoding UTF8 $completion_file | ForEach-Object {
         $escaped = [System.Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($_)

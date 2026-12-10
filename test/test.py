@@ -1681,6 +1681,11 @@ class TestBashZshBase(TestShellBase):
         self.assertEqual(output, "")
         self.sh = sh
 
+    def test_completion_safe_path(self):
+        self.sh.run_command("export PYTHONSAFEPATH=previous")
+        self.assertEqual(self.sh.run_command("prog safe-path value-\t"), "value-1\r\n")
+        self.assertEqual(self.sh.run_command('echo "$PYTHONSAFEPATH"'), "previous\r\n")
+
 
 class TestBash(TestBashZshBase, unittest.TestCase):
     expected_failures = [
@@ -1826,7 +1831,7 @@ class TestBashZshGlobalBase(TestBashZshBase):
             os.mkdir("package")
             open("package/__init__.py", "w").close()
             shutil.copy(prog, "package/prog.py")
-            self.sh.run_command("cd " + os.getcwd())
+            self.sh.run_command(f"export PYTHONPATH={shlex.quote(os.getcwd())}:$PYTHONPATH")
             self.assertEqual(self.sh.run_command("python3 -m package.prog basic f\t"), "foo\r\n")
 
     def _test_console_script(self, package=False, wheel=False):
