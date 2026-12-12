@@ -875,6 +875,26 @@ class TestArgcomplete(unittest.TestCase):
         self.assertEqual(get_readline_completions(completer, "s"), ["sojourner", "spirit"])
         self.assertEqual(get_readline_completions(completer, "x"), [])
 
+    def test_readline_substring_validator(self):
+        def get_readline_completions(completer, text):
+            completions = []
+            for i in range(9999):
+                completion = completer.rl_complete(text, i)
+                if completion is None:
+                    break
+                completions.append(completion)
+            return completions
+
+        parser = ArgumentParser()
+        parser.add_argument("rover", choices=["sojourner", "spirit"])
+        parser.add_argument("target", choices=["mars", "venus"])
+        completer = CompletionFinder(
+            parser, validator=lambda completion, prefix: prefix in completion, append_space=False
+        )
+        self.assertEqual(get_readline_completions(completer, "jour"), ["sojourner"])
+        self.assertEqual(get_readline_completions(completer, "s"), ["sojourner", "spirit"])
+        self.assertEqual(get_readline_completions(completer, "sojourner ars"), ["sojourner mars"])
+
     def test_display_completions(self):
         parser = ArgumentParser()
         parser.add_argument(

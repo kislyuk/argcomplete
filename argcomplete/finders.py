@@ -654,7 +654,12 @@ class CompletionFinder:
             cword_prequote, cword_prefix, _cword_suffix, comp_words, first_colon_pos = split_line(text)
             comp_words.insert(0, sys.argv[0])
             matches = self._get_completions(comp_words, cword_prefix, cword_prequote, first_colon_pos)
-            self._rl_matches = [text + match[len(cword_prefix) :] for match in matches]
+            if text.endswith(cword_prefix):
+                # The match may not start with the typed prefix (e.g. with a custom validator), so
+                # replace the prefix instead of appending the rest of the match to the text.
+                self._rl_matches = [text[: len(text) - len(cword_prefix)] + match for match in matches]
+            else:
+                self._rl_matches = [text + match[len(cword_prefix) :] for match in matches]
 
         if state < len(self._rl_matches):
             return self._rl_matches[state]
