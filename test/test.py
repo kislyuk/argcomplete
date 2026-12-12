@@ -1757,6 +1757,11 @@ class TestZsh(TestBashZshBase, unittest.TestCase):
     def repl_provider(self):
         return zsh_repl()
 
+    def test_menu_completion_order(self):
+        # "space" precedes "safe-path" in the parser but follows it alphabetically.
+        self.sh.run_command("zstyle ':completion:*' list-grouped no; bindkey '^Xo' menu-complete")
+        self.assertEqual(self.sh.run_command("prog s\x18o f\t"), "foo bar\r\n")
+
     def test_completion_after_other_input(self):
         for command, expected in (
             ("echo 1; prog basic f\t", "1\r\nfoo\r\n"),
