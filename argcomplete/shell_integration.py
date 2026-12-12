@@ -60,15 +60,11 @@ _python_argcomplete%(function_suffix)s() {
             compset -p "${#tilde_prefix}"
             completions=("${completions[@]#"$tilde_prefix"}")
         fi
-        local nosort=()
         local nospace=()
-        if is-at-least 5.8; then
-            nosort=(-o nosort)
-        fi
         if [[ "${completions-}" =~ ([^\\\\]): && "${match[1]}" =~ [=/:] ]]; then
             nospace=(-S '')
         fi
-        _describe "${words[1]}" completions "${nosort[@]}" "${nospace[@]}"
+        _describe -V "${words[1]}" completions "${nospace[@]}"
     else
         local SUPPRESS_SPACE=0
         if compopt +o nospace 2> /dev/null; then
@@ -99,7 +95,6 @@ _python_argcomplete%(function_suffix)s() {
 if [[ -z "${ZSH_VERSION-}" ]]; then
     complete %(complete_opts)s -F _python_argcomplete%(function_suffix)s %(executables)s
 else
-    autoload is-at-least
     # During completion, compinit has already registered this file via #compdef.
     if (( $+compstate )); then
         _python_argcomplete%(function_suffix)s "$@"
