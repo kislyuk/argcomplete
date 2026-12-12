@@ -231,10 +231,11 @@ completion for, and if it's found, follow the rest of the argcomplete protocol a
 Additionally, completion is activated for scripts run as ``python <script>`` and ``python -m <module>``. If you're using
 multiple Python versions on the same system, the version being used to run the script must have argcomplete installed.
 
-.. admonition:: Bash version compatibility
+.. admonition:: Shell requirements
 
- When using bash, global completion requires bash support for ``complete -D``, which was introduced in bash 4.2. Since
- macOS ships with an outdated version of Bash (3.2), you can either use zsh or install a newer version of bash using
+ Argcomplete requires Bash 4.2+ or zsh 5.1+.
+
+ Since macOS ships with Bash 3.2, you can use zsh or install a newer version of Bash using
  `Homebrew <http://brew.sh/>`_ (``brew install bash`` - you will also need to add ``$(brew --prefix)/bin/bash`` to
  ``/etc/shells``, and run ``chsh`` to change your shell). You can check the version of the running copy of bash with
  ``echo $BASH_VERSION``.
