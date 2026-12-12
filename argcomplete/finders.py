@@ -261,7 +261,11 @@ class CompletionFinder:
         if (
             word_before_quote
             and os.environ.get("_ARGCOMPLETE_SHELL") == "bash"
-            and (cword_prefix[0] not in active_parsers[-1].prefix_chars or cword_prefix.startswith(cword_prefix[0] * 2))
+            and (
+                self._end_of_options
+                or cword_prefix[0] not in active_parsers[-1].prefix_chars
+                or cword_prefix.startswith(cword_prefix[0] * 2)
+            )
         ):
             # Bash keeps the part of the word before its open quote. Only matching suffixes can be inserted.
             suffixes = {
