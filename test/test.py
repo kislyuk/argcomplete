@@ -1795,6 +1795,11 @@ class TestZsh(TestBashZshBase, unittest.TestCase):
             check("prog directory --path=~/pro", "prog directory --path=~/project/", home + "/project/")
             check(r"prog directory --path=\~/pro", r"prog directory --path=\~/project/", "~/project/")
 
+    def test_bash_rematch(self):
+        self.sh.run_command("setopt BASH_REMATCH")
+        self.test_continuation()
+        self.assertEqual(self.sh.run_command("[[ -o BASH_REMATCH ]] && echo on || echo off"), "on\r\n")
+
 
 class TestBashZshGlobalBase(TestBashZshBase):
     install_cmd = 'eval "$(activate-global-python-argcomplete --dest=-)"'
