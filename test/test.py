@@ -1177,6 +1177,17 @@ class TestArgcomplete(unittest.TestCase):
         self.assertEqual(set(self.run_completer(make_parser(), 'prog -3 "', shell="tcsh")), {"\"'"})
         self.assertEqual(set(self.run_completer(make_parser(), "prog -3 '", shell="tcsh")), {"\"'"})
 
+    def test_zsh_describe_escaping(self):
+        def complete_value(**kwargs):
+            return {r"p a\th:$*'!": "note: help"}
+
+        for quote in ("", "'", '"'):
+            with self.subTest(quote=quote):
+                parser = ArgumentParser(add_help=False)
+                parser.add_argument("value").completer = complete_value
+                completions = self.run_completer(parser, f"prog {quote}p", shell="zsh", append_space=False)
+                self.assertEqual(completions, [r"p a\\th\:$*'!:note: help"])
+
     def test_zsh_completion_description_field_separator(self):
         # A completer-supplied description must not be able to break out of its field by
         # embedding the IFS byte used to frame completions for zsh, which would otherwise
