@@ -1932,6 +1932,13 @@ class TestZshGlobalImplicit(TestZsh, TestBashZshGlobalBase):
     init_cmd = f'fpath=( {zsh_fpath} "${{fpath[@]}}" ); autoload compinit; compinit -u'
     install_cmd = None
 
+    def test_autoloaded_command(self):
+        with TemporaryDirectory() as directory:
+            (Path(directory) / "_prog").write_text(shellcode(["prog"], shell="zsh"))
+            self.sh.run_command(f"fpath=({shlex.quote(directory)} $fpath); compdef -a _prog prog; setopt nounset")
+            self.assertEqual(self.sh.run_command("prog basic f\t"), "foo\r\n")
+            self.assertEqual(self.sh.run_command("prog space f\t"), "foo bar\r\n")
+
     def test_python_completer_survives_global_autoload(self):
         with TemporaryDirectory() as directory:
             # Only the custom completer can resolve the ambiguous prefix 'b' to 'bar'.
