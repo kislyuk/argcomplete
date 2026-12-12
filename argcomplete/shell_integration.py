@@ -39,10 +39,15 @@ _python_argcomplete%(function_suffix)s() {
     local script="%(argcomplete_script)s"
     if [[ -n "${ZSH_VERSION-}" ]]; then
         setopt local_options NO_BASH_REMATCH
+        # Use only the current command up to the cursor. Zsh strips enclosing
+        # quotes from PREFIX, so keep any quoted spaces in the same word.
+        local completion_prefix="$IPREFIX$PREFIX"
+        [[ -n ${compstate[quote]} ]] && completion_prefix="${(q)completion_prefix}"
+        local completion_line="${(j: :)words[1,CURRENT-1]} $completion_prefix"
         local completions
         completions=($(IFS="$IFS" \
-            COMP_LINE="$BUFFER" \
-            COMP_POINT="$CURSOR" \
+            COMP_LINE="$completion_line" \
+            COMP_POINT="${#completion_line}" \
             _ARGCOMPLETE=1 \
             _ARGCOMPLETE_SHELL="zsh" \
             _ARGCOMPLETE_SUPPRESS_SPACE=1 \
