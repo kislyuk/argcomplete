@@ -292,6 +292,31 @@ class TestArgcomplete(unittest.TestCase):
                 self.assertEqual(self.run_completer(parser, "prog --how -- --format=m"), [""])
                 self.assertEqual(self.run_completer(parser, "prog --how -- R"), ["README.md "])
 
+    def test_option_like_positionals_after_terminator(self):
+        parser = ArgumentParser()
+        parser.add_argument("--filter", choices=["main"])
+        parser.add_argument("path", nargs="*", choices=["--file", "--filter=mine"])
+
+        self.assertEqual(set(self.run_completer(parser, "prog -- --fi")), {"--file", "--filter=mine"})
+        self.assertEqual(self.run_completer(parser, "prog -- --filter=m"), ["mine "])
+
+    def test_bash_midword_quote_after_terminator(self):
+        parser = ArgumentParser(prefix_chars="-+")
+        parser.add_argument("-f", "+f", action="store_true")
+        parser.add_argument("path", choices=["-file", "+file"])
+
+        # Bash keeps the unquoted part of a positional, even if it looks like an option.
+        self.assertEqual(self.run_completer(parser, 'prog -- -f"i'), ["ile"])
+        self.assertEqual(self.run_completer(parser, "prog -- +f'i"), ["ile"])
+
+    def test_readline_terminator_is_local_to_one_line(self):
+        parser = ArgumentParser(add_help=False)
+        parser.add_argument("-v", "--verbose", action="store_true")
+        finder = CompletionFinder(parser, always_complete_options="long")
+
+        self.assertIsNone(finder.rl_complete("-- ", 0))
+        self.assertEqual(finder.rl_complete("", 0), "--verbose ")
+
     def test_readline_attached_value(self):
         os.environ.pop("_ARGCOMPLETE_COMP_WORDBREAKS")
         parser = ArgumentParser()
