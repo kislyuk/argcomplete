@@ -9,98 +9,25 @@ from collections.abc import Iterable
 from shlex import quote
 
 bashcode = r"""#compdef %(executables)s
-# Run something, muting output or redirecting it to the debug stream
-# depending on the value of _ARC_DEBUG.
-# If ARGCOMPLETE_USE_TEMPFILES is set, use tempfiles for IPC.
-__python_argcomplete_run() {
-    if [[ -z "${ARGCOMPLETE_USE_TEMPFILES-}" ]]; then
-        __python_argcomplete_run_inner "$@"
-        return
-    fi
-    local tmpfile="$(mktemp)"
-    _ARGCOMPLETE_STDOUT_FILENAME="$tmpfile" __python_argcomplete_run_inner "$@"
-    local code=$?
-    cat "$tmpfile"
-    rm "$tmpfile"
-    return $code
-}
-
-__python_argcomplete_run_inner() {
-    local -x PYTHONSAFEPATH=1
-    if [[ -z "${_ARC_DEBUG-}" ]]; then
-        "$@" 8>&1 9>&2 1>/dev/null 2>&1 </dev/null
-    else
-        "$@" 8>&1 9>&2 1>&9 2>&1 </dev/null
-    fi
-}
-
+%(helpers)s
 _python_argcomplete%(function_suffix)s() {
-    local IFS=$'\013'
     local script="%(argcomplete_script)s"
     if [[ -n "${ZSH_VERSION-}" ]]; then
-        setopt local_options NO_BASH_REMATCH
-        # Use only the current command up to the cursor. Zsh strips enclosing
-        # quotes from PREFIX, so keep any quoted spaces in the same word.
-        local completion_prefix="$IPREFIX$PREFIX"
-        [[ -n ${compstate[quote]} ]] && completion_prefix="${(q)completion_prefix}"
-        local completion_line="${(j: :)words[1,CURRENT-1]} $completion_prefix"
-        local completions
-        completions=($(IFS="$IFS" \
-            COMP_LINE="$completion_line" \
-            COMP_POINT="${#completion_line}" \
-            _ARGCOMPLETE=1 \
-            _ARGCOMPLETE_SHELL="zsh" \
-            _ARGCOMPLETE_SUPPRESS_SPACE=1 \
-            __python_argcomplete_run ${script:-${words[1]}}))
-        # Keep the typed tilde in the word and let _describe quote the rest.
-        local tilde_prefix='~'
-        [[ $PREFIX != '~'* && $PREFIX == *'=~'* ]] && tilde_prefix="${PREFIX%%%%=*}=~"
-        if [[ -z ${compstate[quote]} && $PREFIX == "$tilde_prefix"* && ${words[CURRENT]} == "$tilde_prefix"* &&
-              -z "${completions[@]:#"$tilde_prefix"*}" ]]; then
-            compset -p "${#tilde_prefix}"
-            completions=("${completions[@]#"$tilde_prefix"}")
-        fi
-        local nospace=()
-        if [[ "${completions-}" =~ ([^\\\\]): && "${match[1]}" =~ [=/:] ]]; then
-            nospace=(-S '')
-        fi
-        _describe -V "${words[1]}" completions "${nospace[@]}"
+        local executable="${words[1]}" completion_line completion_point
+        __python_argcomplete_zsh_context
+        __python_argcomplete_zsh "${script:-$executable}"
     else
-        local SUPPRESS_SPACE=0
+        local suppress_space=0
         if compopt +o nospace 2> /dev/null; then
-            SUPPRESS_SPACE=1
+            suppress_space=1
         fi
-        # Completions inside quotes are not escaped, so keep the shell from globbing them.
-        local glob_was_disabled=0
-        [[ $- == *f* ]] && glob_was_disabled=1
-        set -f
-        COMPREPLY=($(IFS="$IFS" \
-            COMP_LINE="$COMP_LINE" \
-            COMP_POINT="$COMP_POINT" \
-            COMP_TYPE="$COMP_TYPE" \
-            _ARGCOMPLETE_COMP_WORDBREAKS="$COMP_WORDBREAKS" \
-            _ARGCOMPLETE=1 \
-            _ARGCOMPLETE_SHELL="bash" \
-            _ARGCOMPLETE_SUPPRESS_SPACE=$SUPPRESS_SPACE \
-            __python_argcomplete_run ${script:-$1}))
-        local argcomplete_status=$?
-        [[ $glob_was_disabled == 1 ]] || set +f
-        if [[ $argcomplete_status != 0 ]]; then
-            unset COMPREPLY
-        elif [[ $SUPPRESS_SPACE == 1 ]] && [[ "${COMPREPLY-}" =~ [=/:]$ ]]; then
-            compopt -o nospace
-        fi
+        __python_argcomplete_bash "$suppress_space" "${script:-$1}"
     fi
 }
 if [[ -z "${ZSH_VERSION-}" ]]; then
     complete %(complete_opts)s -F _python_argcomplete%(function_suffix)s %(executables)s
 else
-    # During completion, compinit has already registered this file via #compdef.
-    if (( $+compstate )); then
-        _python_argcomplete%(function_suffix)s "$@"
-    else
-        compdef _python_argcomplete%(function_suffix)s %(executables)s
-    fi
+    __python_argcomplete_zsh_register _python_argcomplete%(function_suffix)s %(executables)s
 fi
 """
 
@@ -187,6 +114,10 @@ def shellcode(
         complete_options = " ".join(complete_arguments)
 
     if shell == "bash" or shell == "zsh":
+        from importlib.resources import files
+
+        loader = files("argcomplete") / "bash_completion.d" / "_python-argcomplete"
+        _, helpers, _ = loader.read_text(encoding="utf-8").split("\n# ARGCOMPLETE_SHARED\n")
         quoted_executables = [quote(i) for i in executables]
         executables_list = " ".join(quoted_executables)
         script = argcomplete_script
@@ -197,6 +128,7 @@ def shellcode(
             script = ""
             function_suffix = ""
         code = bashcode % {
+            "helpers": helpers,
             "complete_opts": complete_options,
             "executables": executables_list,
             "argcomplete_script": script,
