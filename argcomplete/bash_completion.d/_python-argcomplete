@@ -146,10 +146,22 @@ _python_argcomplete_global() {
         req_argv=( "" ${COMP_WORDS[@]+"${COMP_WORDS[@]:1}"} )
         __python_argcomplete_expand_tilde_by_ref executable
     else
-        # Reconstruct the unshifted words array from BUFFER to handle cases where
-        # a helper completion function (like _python) has shifted the words array.
         local -a local_words
-        local_words=( ${(z)BUFFER} )
+        local completion_line completion_point
+        if (( ${funcstack[(I)_python]} )); then
+            # _python may have shifted the interpreter and script out of words.
+            # Keep the original buffer and cursor together in that case.
+            local_words=( ${(z)BUFFER} )
+            completion_line="$BUFFER"
+            completion_point="$CURSOR"
+        else
+            # Use the same command for executable discovery and completion.
+            local_words=( "${words[@]}" )
+            local completion_prefix="$IPREFIX$PREFIX"
+            [[ -n ${compstate[quote]} ]] && completion_prefix="${(q)completion_prefix}"
+            completion_line="${(j: :)words[1,CURRENT-1]} $completion_prefix"
+            completion_point="${#completion_line}"
+        fi
         executable="${local_words[1]}"
         __python_argcomplete_expand_tilde_by_ref executable
         req_argv=( "${local_words[@]:1}" )
@@ -207,8 +219,8 @@ _python_argcomplete_global() {
         if [[ -n "${ZSH_VERSION-}" ]]; then
             local completions
             completions=($(IFS="$IFS" \
-                COMP_LINE="$BUFFER" \
-                COMP_POINT="$CURSOR" \
+                COMP_LINE="$completion_line" \
+                COMP_POINT="$completion_point" \
                 _ARGCOMPLETE=$ARGCOMPLETE \
                 _ARGCOMPLETE_SHELL="zsh" \
                 _ARGCOMPLETE_SUPPRESS_SPACE=1 \
