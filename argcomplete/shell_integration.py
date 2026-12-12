@@ -99,12 +99,9 @@ _python_argcomplete%(function_suffix)s() {
 if [[ -z "${ZSH_VERSION-}" ]]; then
     complete %(complete_opts)s -F _python_argcomplete%(function_suffix)s %(executables)s
 else
-    # When called by the Zsh completion system, this will end with
-    # "loadautofunc" when initially autoloaded and "shfunc" later on, otherwise,
-    # the script was "eval"-ed so use "compdef" to register it with the
-    # completion system
     autoload is-at-least
-    if [[ $zsh_eval_context == *func ]]; then
+    # During completion, compinit has already registered this file via #compdef.
+    if (( $+compstate )); then
         _python_argcomplete%(function_suffix)s "$@"
     else
         compdef _python_argcomplete%(function_suffix)s %(executables)s
