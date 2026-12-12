@@ -259,10 +259,10 @@ whether you installed argcomplete system-wide using ``sudo`` or locally (into yo
 
 Zsh Support
 -----------
-Argcomplete supports zsh. On top of plain completions like in bash, zsh allows you to see argparse help strings as
-completion descriptions. All shellcode included with argcomplete is compatible with both bash and zsh, so the same
-completer commands ``activate-global-python-argcomplete`` and ``eval "$(register-python-argcomplete my-python-app)"``
-work for zsh as well.
+Argcomplete supports zsh (the minimum required zsh version is 5.1). On top of plain completions like in bash, zsh
+allows you to see argparse help strings as completion descriptions. All shellcode included with argcomplete is
+compatible with both bash and zsh, so the same completer commands ``activate-global-python-argcomplete`` and
+``eval "$(register-python-argcomplete my-python-app)"`` work for zsh as well.
 
 Python Support
 --------------
