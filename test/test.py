@@ -1201,18 +1201,10 @@ class TestArgcomplete(unittest.TestCase):
         completions = self.run_completer(parser, "prog --opt ", shell="zsh", append_space=False)
         self.assertEqual(completions, ["value:desc injected"])
 
-    def test_global_shellcode(self):
-        from contrib.generate_global_completion import global_shellcode, loader_path
-
-        self.assertEqual(
-            loader_path.read_text(encoding="utf-8"),
-            global_shellcode,
-            "Run python -m contrib.generate_global_completion",
-        )
-
     def test_shellcode_utility(self):
         with NamedTemporaryFile() as fh:
             sc = shellcode(["prog"], use_defaults=True, shell="bash", complete_arguments=None)
+            self.assertNotIn("_python_argcomplete_global", sc)
             fh.write(sc.encode())
             fh.flush()
             subprocess.check_call(["bash", "-n", fh.name])
