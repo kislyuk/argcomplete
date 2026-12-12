@@ -1757,6 +1757,19 @@ class TestZsh(TestBashZshBase, unittest.TestCase):
     def repl_provider(self):
         return zsh_repl()
 
+    def test_completion_after_other_input(self):
+        for command, expected in (
+            ("echo 1; prog basic f\t", "1\r\nfoo\r\n"),
+            ("true && prog basic f\t", "foo\r\n"),
+            ("echo 1 | prog basic f\t", "foo\r\n"),
+            ("VAR='a; b' prog basic f\t", "foo\r\n"),
+            # COMP_POINT includes the trailing space in "prog point ".
+            ("true; prog point \t", "['11']\r\n"),
+            ('true; prog space "foo b\t', "foo bar\r\n"),
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(self.sh.run_command(command), expected)
+
     def test_tilde_path_completion(self):
         import pwd
 
@@ -1918,6 +1931,16 @@ class TestZshGlobalImplicit(TestZsh, TestBashZshGlobalBase):
     zsh_fpath = os.path.join(os.path.abspath(os.path.dirname(argcomplete.__file__)), "bash_completion.d")
     init_cmd = f'fpath=( {zsh_fpath} "${{fpath[@]}}" ); autoload compinit; compinit -u'
     install_cmd = None
+
+    def test_python_completer_survives_global_autoload(self):
+        with TemporaryDirectory() as directory:
+            # Only the custom completer can resolve the ambiguous prefix 'b' to 'bar'.
+            (Path(directory) / "_custom_python").write_text("compadd bar\n")
+            self.sh.run_command(f"fpath=({shlex.quote(directory)} $fpath); compdef -a _custom_python python3")
+            self.sh.run_command("cd " + shlex.quote(TEST_DIR))
+            self.assertEqual(self.sh.run_command("python3 ./prog basic b\t"), "bar\r\n")
+            self.assertEqual(self.sh.run_command("true; prog basic f\t"), "foo\r\n")
+            self.assertEqual(self.sh.run_command("python3 ./prog basic b\t"), "bar\r\n")
 
 
 class Shell:
