@@ -1330,6 +1330,23 @@ class TestArgcompleteREPL(unittest.TestCase):
         with self.assertRaises(SystemExit):
             p.parse_args(["foo"])
 
+    def test_repl_subparser_exit_after_completing_command_name(self):
+        for value, status in (("--help", 0), ("invalid", 2)):
+            with self.subTest(value=value):
+                parser = ArgumentParser()
+                connect = parser.add_subparsers().add_parser("connect")
+                connect.add_argument("server", choices=["dev", "prod"])
+
+                finder = CompletionFinder(parser, append_space=False)
+                self.assertEqual(finder.rl_complete("con", 0), "connect")
+                with (
+                    contextlib.redirect_stdout(StringIO()),
+                    contextlib.redirect_stderr(StringIO()),
+                    self.assertRaises(SystemExit) as cm,
+                ):
+                    parser.parse_args(["connect", value])
+                self.assertEqual(cm.exception.code, status)
+
     def test_repl_subcommand(self):
         p = ArgumentParser()
         p.add_argument("--foo")
