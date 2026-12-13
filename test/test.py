@@ -875,6 +875,16 @@ class TestArgcomplete(unittest.TestCase):
         self.assertEqual(get_readline_completions(completer, "s"), ["sojourner", "spirit"])
         self.assertEqual(get_readline_completions(completer, "x"), [])
 
+    def test_readline_custom_validator_requires_prefix(self):
+        parser = ArgumentParser()
+        parser.add_argument("--server", choices=["api-test", "api-prod", "prod-db", "prod-old"], help="server")
+        finder = CompletionFinder(parser, validator=lambda value, prefix: prefix in value and value != "prod-old")
+
+        self.assertIsNone(finder.rl_complete("--server test", 0))
+        self.assertEqual(finder.rl_complete("--server prod", 0), "--server prod-db ")
+        self.assertIsNone(finder.rl_complete("--server prod", 1))
+        self.assertEqual(finder.get_display_completions(), {"prod-db": "server"})
+
     def test_display_completions(self):
         parser = ArgumentParser()
         parser.add_argument(

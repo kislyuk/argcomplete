@@ -227,7 +227,16 @@ class CompletionFinder:
             _io.debug_stream = sys.stderr
         debug()
 
-    def _get_completions(self, comp_words, cword_prefix, cword_prequote, last_wordbreak_pos, word_before_quote=""):
+    def _get_completions(
+        self,
+        comp_words,
+        cword_prefix,
+        cword_prequote,
+        last_wordbreak_pos,
+        word_before_quote="",
+        *,
+        require_prefix=False,
+    ):
         active_parsers = self._patch_argument_parser()
 
         assert self._parser is not None
@@ -253,6 +262,12 @@ class CompletionFinder:
 
         completions = self.collect_completions(active_parsers, parsed_args, cword_prefix)
         completions = self.filter_completions(completions)
+        if require_prefix:
+            # rl_complete appends only the suffix, so check the prefix before quoting changes the candidates.
+            completions = [c for c in completions if c.startswith(cword_prefix)]
+            self._display_completions = {
+                c: self._display_completions[c] for c in completions if c in self._display_completions
+            }
         if (
             word_before_quote
             and os.environ.get("_ARGCOMPLETE_SHELL") == "bash"
@@ -637,6 +652,8 @@ class CompletionFinder:
         """
         Alternate entry point for using the argcomplete completer in a readline-based REPL. See also
         `rlcompleter <https://docs.python.org/3/library/rlcompleter.html#completer-objects>`_.
+        Readline completions must start with the typed prefix, even when a custom validator accepts other matches.
+
         Usage:
 
         .. code-block:: python
@@ -653,7 +670,9 @@ class CompletionFinder:
         if state == 0:
             cword_prequote, cword_prefix, _cword_suffix, comp_words, first_colon_pos = split_line(text)
             comp_words.insert(0, sys.argv[0])
-            matches = self._get_completions(comp_words, cword_prefix, cword_prequote, first_colon_pos)
+            matches = self._get_completions(
+                comp_words, cword_prefix, cword_prequote, first_colon_pos, require_prefix=True
+            )
             self._rl_matches = [text + match[len(cword_prefix) :] for match in matches]
 
         if state < len(self._rl_matches):
