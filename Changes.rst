@@ -1,3 +1,17 @@
+Changes for v3.9.2 (2026-12-13)
+===============================
+
+-  Require prefix matches in readline completion (#617)
+
+-  Preserve subparser exits after readline completes a command name
+   (#615)
+
+-  Shellcode integration improvements (#609, #610, #611, #612)
+
+-  Complete the active command on compound zsh lines (#608)
+
+-  Fix zsh nospace handling under setopt BASH_REMATCH (#598)
+
 Changes for v3.9.1 (2026-12-10)
 ===============================
 
