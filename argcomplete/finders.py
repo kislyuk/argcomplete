@@ -452,15 +452,28 @@ class CompletionFinder:
             self._display_completions[candidate] = description
 
         complete_remaining_positionals = False
-        for active_action in active_actions:
+        completed_optional_positional = False
+        for index, active_action in enumerate(active_actions):
             if not active_action.option_strings:  # action is a positional
+                remaining_positionals = [a for a in active_actions[index:] if not a.option_strings]
+                only_optional_positionals = all(a.nargs == argparse.OPTIONAL for a in remaining_positionals)
+                if only_optional_positionals and completed_optional_positional:
+                    # Argparse assigns positional arguments greedily in order, so when every
+                    # remaining positional is nargs="?", the next word can only go to the
+                    # first unfilled one. Completing the later ones too would combine
+                    # completers for arguments the user has not reached yet.
+                    debug("Skipping", active_action)
+                    continue
                 if action_is_open(active_action):
-                    # Any positional arguments after this may slide down into this action
-                    # if more arguments are added (since the user may not be done yet),
-                    # so it is extremely difficult to tell which completers to run.
-                    # Running all remaining completers will probably show more than the user wants
-                    # but it also guarantees we won't miss anything.
-                    complete_remaining_positionals = True
+                    if only_optional_positionals:
+                        completed_optional_positional = True
+                    else:
+                        # Any positional arguments after this may slide down into this action
+                        # if more arguments are added (since the user may not be done yet),
+                        # so it is extremely difficult to tell which completers to run.
+                        # Running all remaining completers will probably show more than the user wants
+                        # but it also guarantees we won't miss anything.
+                        complete_remaining_positionals = True
                 if not complete_remaining_positionals:
                     if action_is_satisfied(active_action) and not action_is_open(active_action):
                         debug("Skipping", active_action)
