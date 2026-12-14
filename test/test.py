@@ -371,6 +371,28 @@ class TestArgcomplete(unittest.TestCase):
         for cmd, output in expected_outputs:
             self.assertEqual(set(self.run_completer(make_parser(), cmd)), set(output))
 
+    def test_action_activation_optional_positionals(self):
+        # Regression test: with multiple nargs="?" positionals, only the first
+        # unfilled one's completions should be offered, since argparse assigns
+        # positional arguments greedily in order.
+        def make_parser():
+            parser = ArgumentParser()
+            parser.add_argument("var", nargs="?", choices=["bus", "car"])
+            parser.add_argument("value", nargs="?", choices=["orange", "apple"])
+            return parser
+
+        expected_outputs = (
+            ("prog ", ["bus", "car", "-h", "--help"]),
+            ("prog bu", ["bus "]),
+            ("prog or", [""]),
+            ("prog bus ", ["apple", "orange", "-h", "--help"]),
+            ("prog bus appl", ["apple "]),
+            ("prog bus apple ", ["-h", "--help"]),
+        )
+
+        for cmd, output in expected_outputs:
+            self.assertEqual(set(self.run_completer(make_parser(), cmd)), set(output))
+
     def test_action_activation_with_subparser(self):
         def make_parser():
             parser = ArgumentParser()
