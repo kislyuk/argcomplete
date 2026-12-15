@@ -1303,6 +1303,28 @@ class TestArgcompleteREPL(unittest.TestCase):
         completions = self.run_completer(p, c, "prog --")
         assert set(completions) == {"--help", "--foo", "--bar"}
 
+    def test_repl_option_suggestions_restored_after_terminator(self):
+        for mode, options in ((True, {"-f", "--format"}), ("long", {"--format"}), ("short", {"-f"}), (False, set())):
+            with self.subTest(mode=mode):
+                parser = ArgumentParser(add_help=False)
+                parser.add_argument("-f", "--format", choices=["csv", "json"])
+                parser.add_argument("files", nargs="*", choices=["README.md"])
+                finder = CompletionFinder(parser, always_complete_options=mode, append_space=False)
+
+                self.assertEqual(finder.rl_complete("-- ", 0), "-- README.md")
+                finder.rl_complete("", 0)
+                self.assertEqual(finder.get_display_completions().keys(), options | {"README.md"})
+
+    def test_repl_option_suggestions_restored_after_completer_error(self):
+        parser = ArgumentParser(add_help=False)
+        parser.add_argument("--format")
+        finder = CompletionFinder(parser, append_space=False)
+
+        with patch.object(finder, "collect_completions", side_effect=ValueError), self.assertRaises(ValueError):
+            finder.rl_complete("-- ", 0)
+
+        self.assertEqual(finder.rl_complete("", 0), "--format")
+
     def test_repl_parse_after_complete(self):
         p = ArgumentParser()
         p.add_argument("--foo", required=True)

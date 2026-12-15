@@ -257,10 +257,15 @@ class CompletionFinder:
 
         self.completing = False
 
-        if "--" in comp_words:
+        option_completion_mode = self.always_complete_options
+        after_terminator = "--" in comp_words
+        if after_terminator:
             self.always_complete_options = False
-
-        completions = self.collect_completions(active_parsers, parsed_args, cword_prefix)
+        try:
+            completions = self.collect_completions(active_parsers, parsed_args, cword_prefix)
+        finally:
+            if after_terminator:
+                self.always_complete_options = option_completion_mode
         completions = self.filter_completions(completions)
         if require_prefix:
             # rl_complete appends only the suffix, so check the prefix before quoting changes the candidates.
