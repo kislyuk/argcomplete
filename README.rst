@@ -174,6 +174,19 @@ organization and complete their names, then prints the member description:
 
     ./describe_github_user.py --organization heroku --member <TAB>
 
+During completion, argcomplete only runs actions that are known to have no side effects, such as the built-in
+``store``, ``store_const``, ``store_true``, ``store_false``, ``append``, ``append_const`` and ``count`` actions. Values
+for options that use a custom ``argparse.Action`` subclass are not added to ``parsed_args``. If your custom action is
+safe to run during completion, add its class to ``argcomplete.safe_actions``:
+
+.. code-block:: python
+
+    class MyAction(argparse.Action):
+        def __call__(self, parser, namespace, values, option_string=None):
+            setattr(namespace, self.dest, values)
+
+    argcomplete.safe_actions.add(MyAction)
+
 If you have a useful completer to add to the `completer library
 <https://github.com/kislyuk/argcomplete/blob/master/argcomplete/completers.py>`_, send a pull request!
 
