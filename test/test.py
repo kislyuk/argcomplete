@@ -1803,6 +1803,12 @@ class TestZsh(TestBashZshBase, unittest.TestCase):
     def repl_provider(self):
         return zsh_repl()
 
+    def test_option_name_matching(self):
+        self.sh.run_command("cd " + shlex.quote(TEST_DIR))
+        self.sh.run_command("zstyle ':completion:*' matcher-list '' 'r:|?=**'")
+        self.assertEqual(self.sh.run_command("prog directory --pth\ttest_p\t"), "test_package/\r\n")
+        self.assertEqual(self.sh.run_command("prog directory --path=test_p\t"), "test_package/\r\n")
+
     def test_menu_completion_order(self):
         # "space" precedes "safe-path" in the parser but follows it alphabetically.
         self.sh.run_command("zstyle ':completion:*' list-grouped no; bindkey '^Xo' menu-complete")
