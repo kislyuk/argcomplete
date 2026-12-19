@@ -875,6 +875,9 @@ class TestArgcomplete(unittest.TestCase):
         self.assertEqual(get_readline_completions(completer, "s"), ["sojourner", "spirit"])
         self.assertEqual(get_readline_completions(completer, "x"), [])
 
+        self.assertNotIn("-- --help", get_readline_completions(completer, "-- "))
+        self.assertIn("--help", get_readline_completions(completer, ""))
+
     def test_readline_custom_validator_requires_prefix(self):
         parser = ArgumentParser()
         parser.add_argument("--server", choices=["api-test", "api-prod", "prod-db", "prod-old"], help="server")

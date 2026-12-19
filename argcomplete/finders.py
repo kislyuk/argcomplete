@@ -66,6 +66,7 @@ class CompletionFinder:
         self._parser = argument_parser  # type: ignore[assignment]
         self._formatter = None
         self.always_complete_options = always_complete_options
+        self._after_double_dash = False
         self.exclude = exclude
         if validator is None:
             validator = default_validator
@@ -257,10 +258,12 @@ class CompletionFinder:
 
         self.completing = False
 
-        if "--" in comp_words:
-            self.always_complete_options = False
-
-        completions = self.collect_completions(active_parsers, parsed_args, cword_prefix)
+        previous = self._after_double_dash
+        self._after_double_dash = "--" in comp_words
+        try:
+            completions = self.collect_completions(active_parsers, parsed_args, cword_prefix)
+        finally:
+            self._after_double_dash = previous
         completions = self.filter_completions(completions)
         if require_prefix:
             # rl_complete appends only the suffix, so check the prefix before quoting changes the candidates.
@@ -521,7 +524,7 @@ class CompletionFinder:
         active_parser = active_parsers[-1]
         debug("active_parser:", active_parser)
         is_option = bool(cword_prefix) and cword_prefix[0] in active_parser.prefix_chars
-        if self.always_complete_options or is_option:
+        if is_option or (self.always_complete_options and not self._after_double_dash):
             option_prefix = cword_prefix
             if is_option and "=" not in cword_prefix and os.environ.get("_ARGCOMPLETE_SHELL") == "zsh":
                 # Let zsh apply its matching rules to option names with the same prefix character.
