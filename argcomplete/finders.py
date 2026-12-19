@@ -520,8 +520,13 @@ class CompletionFinder:
         debug("all active parsers:", active_parsers)
         active_parser = active_parsers[-1]
         debug("active_parser:", active_parser)
-        if self.always_complete_options or (len(cword_prefix) > 0 and cword_prefix[0] in active_parser.prefix_chars):
-            completions += self._get_option_completions(active_parser, cword_prefix)
+        is_option = bool(cword_prefix) and cword_prefix[0] in active_parser.prefix_chars
+        if self.always_complete_options or is_option:
+            option_prefix = cword_prefix
+            if is_option and "=" not in cword_prefix and os.environ.get("_ARGCOMPLETE_SHELL") == "zsh":
+                # Let zsh apply its matching rules to option names with the same prefix character.
+                option_prefix = cword_prefix[0]
+            completions += self._get_option_completions(active_parser, option_prefix)
         debug("optional options:", completions)
 
         next_positional = self._get_next_positional()
