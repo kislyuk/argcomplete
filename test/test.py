@@ -1975,6 +1975,30 @@ class TestBashGlobal(TestBash, TestBashZshGlobalBase):
 
 
 class TestZshGlobalExplicit(TestZsh, TestBashZshGlobalBase):
+    def test_python_script_completion_runs_once(self):
+        with TempDir(prefix="test_zsh_python", dir="."):
+            script = Path("example.py")
+            script.write_text(
+                "#!/usr/bin/env python3\n"
+                "# PYTHON_ARGCOMPLETE_OK\n"
+                "import argparse, os\n"
+                "import argcomplete\n"
+                "if '_ARGCOMPLETE' in os.environ:\n"
+                "    with open('calls', 'a') as calls:\n"
+                "        calls.write('called\\n')\n"
+                "parser = argparse.ArgumentParser()\n"
+                "parser.add_argument('--example', action='store_true')\n"
+                "argcomplete.autocomplete(parser)\n"
+                "print(parser.parse_args().example)\n"
+            )
+            script.chmod(0o755)
+            self.sh.run_command("cd " + shlex.quote(os.getcwd()))
+            for command in ("./example.py", "python3 ./example.py", "python3 example.py", "python3 ./example.py"):
+                with self.subTest(command=command):
+                    Path("calls").write_text("")
+                    self.assertEqual(self.sh.run_command(f"{command} --exam\t"), "True\r\n")
+                    self.assertEqual(Path("calls").read_text(), "called\n")
+
     def test_nounset(self):
         self.sh.run_command("compdef _default -default-")
         self.sh.run_command("set -o nounset")
