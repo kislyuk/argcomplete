@@ -31,6 +31,7 @@ import argcomplete.io
 from argcomplete import (
     CompletionFinder,
     ExclusiveCompletionFinder,
+    _check_console_script,
     _check_module,
     autocomplete,
     shellcode,
@@ -1507,6 +1508,43 @@ class TestCheckModule(unittest.TestCase):
 
     def _mkfile(self, path):
         open(path, "w").close()
+
+    def _check_console_script_module(self, source):
+        os.mkdir("latinpkg")
+        with open(os.path.join("latinpkg", "__init__.py"), "wb") as f:
+            f.write(source)
+        with open("latinapp", "w") as f:
+            f.write("from latinpkg import main\nsys.exit(main())\n")
+
+        class EntryPoint:
+            name = "latinapp"
+            group = "console_scripts"
+            value = "latinpkg:main"
+
+        class EntryPointList(list):
+            # Python < 3.12 indexes the result by group name, 3.12+ iterates it
+            def __getitem__(self, key):
+                if isinstance(key, str):
+                    return self
+                return super().__getitem__(key)
+
+        original_entry_points = _check_console_script.importlib_entry_points
+        original_argv = sys.argv
+        _check_console_script.importlib_entry_points = lambda: EntryPointList([EntryPoint()])
+        sys.argv = ["_check_console_script", os.path.abspath("latinapp")]
+        try:
+            _check_console_script.main()
+        finally:
+            _check_console_script.importlib_entry_points = original_entry_points
+            sys.argv = original_argv
+
+    def test_console_script_reads_a_pep263_module(self):
+        # A module that declares another encoding is still a module that can carry the marker.
+        self._check_console_script_module(b"# -*- coding: latin-1 -*-\n# PYTHON_ARGCOMPLETE_OK\n# caf\xe9\n")
+
+    def test_console_script_reports_undecodable_module(self):
+        with self.assertRaisesRegex(_check_console_script.ArgcompleteMarkerNotFound, "cannot open file"):
+            self._check_console_script_module(b"# -*- coding: utf-8 -*-\n\xff\xfe\n")
 
 
 class TestActivateGlobalScript(unittest.TestCase):
