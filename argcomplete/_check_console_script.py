@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import os
 import sys
+import tokenize
 from collections.abc import Iterable
 from importlib.metadata import EntryPoint
 from importlib.metadata import entry_points as importlib_entry_points
@@ -53,9 +54,13 @@ def main():
     if f"sys.exit({function_name}())" not in script:
         raise ArgcompleteMarkerNotFound("does not appear to be a console script")
 
-    # Look for the argcomplete marker in the script it imports.
-    with open(find(module_name, return_package=True)) as f:
-        head = f.read(1024)
+    # Look for the argcomplete marker in the script it imports. tokenize.open honours a PEP 263 encoding declaration,
+    # and a module that cannot be read at all is a module without the marker rather than an uncaught exception.
+    try:
+        with tokenize.open(find(module_name, return_package=True)) as f:
+            head = f.read(1024)
+    except (OSError, SyntaxError, UnicodeDecodeError):
+        raise ArgcompleteMarkerNotFound("cannot open file")
     if "PYTHON_ARGCOMPLETE_OK" not in head:
         raise ArgcompleteMarkerNotFound("marker not found")
 
