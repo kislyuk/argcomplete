@@ -1920,7 +1920,7 @@ class TestBashZshGlobalBase(TestBashZshBase):
             suffix = "oo" if sys.version_info < (3, 11) else ""
             self.assertEqual(self.sh.run_command("python3 -m package.prog basic f\t" + suffix), "foo\r\n")
 
-    def _test_console_script(self, package=False, wheel=False):
+    def _test_console_script(self, package=False, method=False, wheel=False):
         with TempDir(prefix="test_dir_py", dir="."):
             # Install the fixture outside the interactive shell so pip cannot change its terminal settings.
             test_package = os.path.join(TEST_DIR, "test_package")
@@ -1935,6 +1935,8 @@ class TestBashZshGlobalBase(TestBashZshBase):
             command = "test-module"
             if package:
                 command = "test-package"
+            elif method:
+                command = "test-method"
             command += " a\t" + ("rg" if sys.version_info < (3, 11) else "")
             self.assertEqual(self.sh.run_command(command), "arg\r\n")
 
@@ -1945,6 +1947,10 @@ class TestBashZshGlobalBase(TestBashZshBase):
     def test_console_script_package(self):
         """Test completing a console_script for a package."""
         self._test_console_script(package=True)
+
+    def test_console_script_method(self):
+        """Test completing a console_script for a method of a class."""
+        self._test_console_script(method=True)
 
     def test_console_script_module_wheel(self):
         """Test completing a console_script for a module from a wheel."""

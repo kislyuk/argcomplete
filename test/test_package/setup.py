@@ -11,6 +11,7 @@ setup(
         "console_scripts": [
             "test-module=test_module:main",
             "test-package=test_package:main",
+            "test-method=test_module:Command.main",
         ]
     },
 )

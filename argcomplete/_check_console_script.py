@@ -43,12 +43,14 @@ def main():
     if not entry_points:
         raise ArgcompleteMarkerNotFound("no entry point found matching script")
     entry_point = entry_points[0]
-    module_name, function_name = entry_point.value.split(":", 1)
+    module_name, function_name = entry_point.module, entry_point.attr
+    # Installers import only the first name of a dotted reference like "Class.method".
+    import_name = function_name.split(".")[0]
 
     # Check this looks like the script we really expected.
     with open(script_path) as f:
         script = f.read()
-    if f"from {module_name} import {function_name}" not in script:
+    if f"from {module_name} import {import_name}" not in script:
         raise ArgcompleteMarkerNotFound("does not appear to be a console script")
     if f"sys.exit({function_name}())" not in script:
         raise ArgcompleteMarkerNotFound("does not appear to be a console script")
