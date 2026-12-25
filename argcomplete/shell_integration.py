@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from shlex import quote
 
@@ -122,8 +123,9 @@ def shellcode(
         executables_list = " ".join(quoted_executables)
         script = argcomplete_script
         if script:
-            # If the script path contain a space, this would generate an invalid function name.
-            function_suffix = "_" + script.replace(" ", "_SPACE_")
+            # Function names must not contain path separators or glob characters,
+            # which break zsh compdump's pattern matching over function names.
+            function_suffix = "_" + re.sub(r"[^A-Za-z0-9_]", "_", script.replace(" ", "_SPACE_"))
         else:
             script = ""
             function_suffix = ""

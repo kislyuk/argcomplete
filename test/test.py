@@ -1239,6 +1239,24 @@ class TestArgcomplete(unittest.TestCase):
         sc = shellcode(["prog"], shell="fish")
         sc = shellcode(["prog"], shell="fish", argcomplete_script="~/.bash_completion.d/prog.py")
 
+    def test_shellcode_external_script_function_name(self):
+        # Path characters in argcomplete_script must not leak into function
+        # names: zsh compdump builds glob patterns from them (#373).
+        for path in (
+            "/Users/josh/Code/server/h",
+            "~/.bash_completion.d/prog.py",
+            "/opt/scripts/my (v2)/prog.py",
+        ):
+            for shell in ("bash", "zsh"):
+                sc = shellcode(["prog"], shell=shell, argcomplete_script=path)
+                m = re.search(r"^_python_argcomplete(\S+)\(\) \{$", sc, re.MULTILINE)
+                self.assertIsNotNone(m)
+                self.assertRegex(m.group(1), r"^[A-Za-z0-9_]*$")
+                with NamedTemporaryFile() as fh:
+                    fh.write(sc.encode())
+                    fh.flush()
+                    subprocess.check_call([shell, "-n", fh.name])
+
     def test_option_help(self):
         os.environ["_ARGCOMPLETE_DFS"] = "\t"
         os.environ["_ARGCOMPLETE_SUPPRESS_SPACE"] = "1"
