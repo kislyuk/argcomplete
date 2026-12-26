@@ -184,6 +184,19 @@ class TestArgcomplete(unittest.TestCase):
         completions = self.run_completer(p, "prog -", always_complete_options=False)
         self.assertEqual(set(completions), {"-h", "--help", "--foo", "--bar"})
 
+    def test_options_only_after_dash_with_value_and_positional_completion(self):
+        parser = ArgumentParser()
+        parser.add_argument("--verbose", action="store_true")
+        parser.add_argument("--color", choices=["red", "blue"])
+        parser.add_argument("file", choices=["input", "output"])
+
+        def complete(command):
+            return set(self.run_completer(parser, command, always_complete_options=False))
+
+        self.assertEqual(complete("prog "), {"input", "output"})
+        self.assertEqual(complete("prog --v"), {"--verbose "})
+        self.assertEqual(complete("prog --color "), {"red", "blue"})
+
     def test_invalid_comp_point(self):
         p = ArgumentParser()
         p.add_argument("--foo")

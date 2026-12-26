@@ -73,6 +73,19 @@ default), and exits. Otherwise, it returns to the caller immediately.
  of the program up to that point (for example, by deferring initialization or importing of large modules until after
  parsing options).
 
+Completing options only after a dash
+------------------------------------
+By default, argcomplete suggests option names even when the current word is empty. If you prefer options to be
+suggested only after the user types a dash, pass ``always_complete_options=False`` to ``argcomplete.autocomplete()``:
+
+.. code-block:: python
+
+    argcomplete.autocomplete(parser, always_complete_options=False)
+
+For example, in an application with a ``--verbose`` option, pressing Tab after the command name and a space will not
+suggest ``--verbose``. Typing ``--v`` and pressing Tab will still complete it. Completion of positional arguments
+and option values is unaffected.
+
 Specifying completers
 ---------------------
 You can specify custom completion functions for your options and arguments. Two styles are supported: callable and
