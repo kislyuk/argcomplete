@@ -1036,6 +1036,24 @@ class TestArgcomplete(unittest.TestCase):
         for cmd, output in expected_outputs:
             self.assertEqual(set(self.run_completer(make_parser(), cmd)), set(output))
 
+    def test_remainder_after_positional(self):
+        for cmd, expected in (("prog bar ", {"baz", "--opt"}), ("prog bar --", {"--opt "})):
+            with self.subTest(cmd=cmd):
+                parser = ArgumentParser()
+                parser.add_argument("--foo", action="store_true")
+                parser.add_argument("command", choices=["bar"])
+                parser.add_argument("args", choices=["baz", "--opt"], nargs=argparse.REMAINDER)
+                self.assertEqual(set(self.run_completer(parser, cmd)), expected)
+
+    def test_remainder_after_zero_arg_positional(self):
+        for cmd, expected in (("prog --f", {"--foo "}), ("prog --", {"--foo", "--help"})):
+            with self.subTest(cmd=cmd):
+                parser = ArgumentParser()
+                parser.add_argument("--foo", action="store_true")
+                parser.add_argument("marker", action="store_const", const=True)
+                parser.add_argument("args", choices=["baz", "--opt"], nargs=argparse.REMAINDER)
+                self.assertEqual(set(self.run_completer(parser, cmd)), expected)
+
     def test_positional_remainder(self):
         def make_parser():
             parser = ArgumentParser()

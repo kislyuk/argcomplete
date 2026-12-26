@@ -15,7 +15,13 @@ from . import io as _io
 from .completers import BaseCompleter, ChoicesCompleter, FilesCompleter, SuppressCompleter
 from .io import debug, mute_stderr
 from .lexers import _split_line, split_line
-from .packages._argparse import IntrospectiveArgumentParser, action_is_greedy, action_is_open, action_is_satisfied
+from .packages._argparse import (
+    IntrospectiveArgumentParser,
+    action_is_greedy,
+    action_is_open,
+    action_is_satisfied,
+    get_num_consumed_args,
+)
 
 safe_actions = {
     argparse._StoreAction,
@@ -425,6 +431,17 @@ class CompletionFinder:
         optional_prefix = ""
         active_actions = parser.active_actions
         greedy_actions = [x for x in active_actions if action_is_greedy(x, isoptional)]
+        # A trailing REMAINDER takes even option-like words once the preceding
+        # positionals are full and have consumed input. A zero-arg action alone
+        # leaves the parser's options available.
+        if (
+            len(active_actions) > 1
+            and active_actions[-1].nargs == argparse.REMAINDER
+            and not active_actions[-1].option_strings
+            and all(not a.option_strings and not action_is_open(a) for a in active_actions[:-1])
+            and any(get_num_consumed_args(a) > 0 for a in active_actions[:-1])
+        ):
+            greedy_actions = [active_actions[-1]]
         if greedy_actions:
             assert len(greedy_actions) == 1, "expect at most 1 greedy action"
             active_actions = greedy_actions
