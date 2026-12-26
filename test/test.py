@@ -1437,6 +1437,12 @@ class TestSplitLine(unittest.TestCase):
     def test_punctuation(self):
         self.assertEqual(self.prefix("a,"), "a,")
 
+    def test_hash(self):
+        # The shell only treats '#' as the start of a comment at the beginning of a word.
+        self.assertEqual(self.prefix("a b#c"), "b#c")
+        self.assertEqual(split_line("a b#c d")[3], ["a", "b#c"])
+        self.assertEqual(self.prefix("a b #c d"), "")
+
     def test_last_wordbreak_pos(self):
         self.assertEqual(self.wordbreak("a"), None)
         self.assertEqual(self.wordbreak("a :b"), 0)
@@ -1671,6 +1677,9 @@ class TestShellBase:
         # Single quotes cannot be escaped within single quotes.
         # "a'b" == 'a'\''b'
         self.assertEqual(self.sh.run_command("prog quote '1\t"), "1'1\r\n")
+
+    def test_hash_in_word(self):
+        self.assertEqual(self.sh.run_command("prog hash a#\t"), "a#b\r\n")
 
     def test_wordbreak_chars(self):
         self.assertEqual(self.sh.run_command("prog break a\tc"), "a:b:c\r\n")
