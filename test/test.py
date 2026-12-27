@@ -1438,10 +1438,17 @@ class TestSplitLine(unittest.TestCase):
         self.assertEqual(self.prefix("a,"), "a,")
 
     def test_hash(self):
-        # The shell only treats '#' as the start of a comment at the beginning of a word.
+        # Bash only treats '#' as the start of a comment at the beginning of a word.
+        os.environ["_ARGCOMPLETE_SHELL"] = "bash"
         self.assertEqual(self.prefix("a b#c"), "b#c")
         self.assertEqual(split_line("a b#c d")[3], ["a", "b#c"])
         self.assertEqual(self.prefix("a b #c d"), "")
+
+    def test_zsh_leading_hash(self):
+        os.environ["_ARGCOMPLETE_SHELL"] = "zsh"
+        self.assertEqual(self.prefix("a #b"), "#b")
+        self.assertEqual(split_line("a #b c")[3], ["a", "#b"])
+        self.assertEqual(self.prefix("a # c"), "c")
 
     def test_last_wordbreak_pos(self):
         self.assertEqual(self.wordbreak("a"), None)
@@ -1811,6 +1818,14 @@ class TestZsh(TestBashZshBase, unittest.TestCase):
 
     def repl_provider(self):
         return zsh_repl()
+
+    def test_leading_hash(self):
+        with TemporaryDirectory() as directory:
+            inbox = Path(directory) / "#inbox"
+            inbox.mkdir()
+            (inbox / "draft").touch()
+            self.sh.run_command("cd " + shlex.quote(directory))
+            self.assertEqual(self.sh.run_command("prog file #inbox/dra\t"), "#inbox/draft\r\n")
 
     def test_option_name_matching(self):
         self.sh.run_command("cd " + shlex.quote(TEST_DIR))

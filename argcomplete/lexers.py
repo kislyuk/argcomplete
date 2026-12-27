@@ -17,6 +17,9 @@ def _split_line(line: str, point: int | None) -> tuple[str, str, str, list[str],
     line = line[:point]
     lexer = _shlex.shlex(line, posix=True)
     lexer.whitespace_split = True
+    if os.environ.get("_ARGCOMPLETE_SHELL") == "zsh":
+        # Interactive zsh treats a leading '#' as literal by default.
+        lexer.commenters = ""
     lexer.wordbreaks = os.environ.get("_ARGCOMPLETE_COMP_WORDBREAKS", "")
     words = []
 
