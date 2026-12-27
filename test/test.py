@@ -597,6 +597,16 @@ class TestArgcomplete(unittest.TestCase):
         for cmd, output in expected_outputs:
             self.assertEqual(set(self.run_completer(make_parser(), cmd)), set(output))
 
+    def test_completers_see_extend_values(self):
+        def c_tags(prefix, parsed_args, **kwargs):
+            return ["-".join(parsed_args.tags)]
+
+        parser = ArgumentParser(add_help=False)
+        parser.add_argument("--tags", action="extend", nargs="+")
+        parser.add_argument("--value").completer = c_tags
+
+        self.assertEqual(self.run_completer(parser, "prog --tags a b --tags c --value "), ["a-b-c "])
+
     def test_file_completion(self):
         # setup and teardown should probably be in class
         with TempDir(prefix="test_dir_fc", dir="."):
@@ -1147,15 +1157,17 @@ class TestArgcomplete(unittest.TestCase):
         parser.add_argument("--bar", dest="types", action="append", choices=["bar1", "bar2"])
         parser.add_argument("--baz", choices=["baz1", "baz2"])
         parser.add_argument("--no-bar", action="store_true")
+        parser.add_argument("--qux", action="extend", nargs="+")
 
         completer = ExclusiveCompletionFinder(parser, always_complete_options=True)
 
         expected_outputs = (
-            ("prog ", ["--foo", "--bar", "--baz", "--no-bar"]),
+            ("prog ", ["--foo", "--bar", "--baz", "--no-bar", "--qux"]),
             ("prog --baz ", ["baz1", "baz2"]),
-            ("prog --baz baz1 ", ["--foo", "--bar", "--no-bar"]),
-            ("prog --foo --no-bar ", ["--foo", "--bar", "--baz"]),
-            ("prog --foo --bar bar1 ", ["--foo", "--bar", "--baz", "--no-bar"]),
+            ("prog --baz baz1 ", ["--foo", "--bar", "--no-bar", "--qux"]),
+            ("prog --foo --no-bar ", ["--foo", "--bar", "--baz", "--qux"]),
+            ("prog --foo --bar bar1 ", ["--foo", "--bar", "--baz", "--no-bar", "--qux"]),
+            ("prog --qux q1 q2 --", ["--foo", "--bar", "--baz", "--no-bar", "--qux"]),
         )
 
         for cmd, output in expected_outputs:

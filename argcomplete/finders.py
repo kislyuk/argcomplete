@@ -24,6 +24,7 @@ safe_actions = {
     argparse._StoreFalseAction,
     argparse._AppendAction,
     argparse._AppendConstAction,
+    argparse._ExtendAction,
     argparse._CountAction,
 }
 
@@ -698,8 +699,9 @@ class ExclusiveCompletionFinder(CompletionFinder):
         if not CompletionFinder._action_allowed(action, parser):
             return False
 
+        # _ExtendAction is a subclass of _AppendAction, so options using action="extend" stay available too
         append_classes = (argparse._AppendAction, argparse._AppendConstAction)
-        if action._orig_class in append_classes:
+        if issubclass(action._orig_class, append_classes):
             return True
 
         return action not in parser._seen_non_default_actions
