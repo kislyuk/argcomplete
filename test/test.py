@@ -1056,6 +1056,19 @@ class TestArgcomplete(unittest.TestCase):
         for cmd, output in expected_outputs:
             self.assertEqual(set(self.run_completer(make_parser(), cmd)), set(output))
 
+    def test_double_dash_separator(self):
+        def make_parser():
+            parser = ArgumentParser()
+            parser.add_argument("--foo", choices=["foo1"])
+            parser.add_argument("pos", choices=["one", "--two"])
+            return parser
+
+        # After "--", the current word is a positional value even if it
+        # starts with a dash: offer positional choices, not options.
+        self.assertEqual(set(self.run_completer(make_parser(), "prog -- ")), {"one", "--two"})
+        self.assertEqual(self.run_completer(make_parser(), "prog -- --"), ["--two "])
+        self.assertEqual(self.run_completer(make_parser(), "prog -- --t"), ["--two "])
+
     def test_skipped_completer(self):
         parser = ArgumentParser(add_help=False)
         parser.add_argument("--foo", choices=["--bar"])
