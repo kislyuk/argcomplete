@@ -52,6 +52,7 @@ class CompletionFinder:
 
     active_parsers: list[argparse.ArgumentParser]
     visited_positionals: list[argparse.Action]
+    _after_double_dash: bool
 
     def __init__(
         self,
@@ -77,6 +78,7 @@ class CompletionFinder:
         if append_space is None:
             append_space = os.environ.get("_ARGCOMPLETE_SUPPRESS_SPACE") != "1"
         self.append_space = append_space
+        self._after_double_dash = False
 
     def __call__(
         self,
@@ -257,8 +259,7 @@ class CompletionFinder:
 
         self.completing = False
 
-        if "--" in comp_words:
-            self.always_complete_options = False
+        self._after_double_dash = "--" in comp_words
 
         completions = self.collect_completions(active_parsers, parsed_args, cword_prefix)
         completions = self.filter_completions(completions)
@@ -421,7 +422,7 @@ class CompletionFinder:
     def _complete_active_option(self, parser, next_positional, cword_prefix, parsed_args, completions):
         debug(f"Active actions (L={len(parser.active_actions)}): {parser.active_actions}")
 
-        isoptional = cword_prefix and cword_prefix[0] in parser.prefix_chars
+        isoptional = cword_prefix and cword_prefix[0] in parser.prefix_chars and not self._after_double_dash
         optional_prefix = ""
         active_actions = parser.active_actions
         greedy_actions = [x for x in active_actions if action_is_greedy(x, isoptional)]
@@ -520,8 +521,10 @@ class CompletionFinder:
         debug("all active parsers:", active_parsers)
         active_parser = active_parsers[-1]
         debug("active_parser:", active_parser)
-        is_option = bool(cword_prefix) and cword_prefix[0] in active_parser.prefix_chars
-        if self.always_complete_options or is_option:
+        is_option = (
+            bool(cword_prefix) and cword_prefix[0] in active_parser.prefix_chars and not self._after_double_dash
+        )
+        if (self.always_complete_options and not self._after_double_dash) or is_option:
             option_prefix = cword_prefix
             if is_option and "=" not in cword_prefix and os.environ.get("_ARGCOMPLETE_SHELL") == "zsh":
                 # Let zsh apply its matching rules to option names with the same prefix character.
