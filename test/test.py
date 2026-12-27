@@ -1437,6 +1437,13 @@ class TestSplitLine(unittest.TestCase):
     def test_punctuation(self):
         self.assertEqual(self.prefix("a,"), "a,")
 
+    def test_hash(self):
+        self.assertEqual(self.prefix("a b#c"), "b#c")
+        self.assertEqual(split_line("a b#c d")[3], ["a", "b#c"])
+        self.assertEqual(self.prefix("a #b"), "#b")
+        self.assertEqual(split_line("a b #c d"), ("", "d", "", ["a", "b", "#c"], None))
+        self.assertEqual(self.prefix("a # c"), "c")
+
     def test_last_wordbreak_pos(self):
         self.assertEqual(self.wordbreak("a"), None)
         self.assertEqual(self.wordbreak("a :b"), 0)
@@ -1802,6 +1809,14 @@ class TestZsh(TestBashZshBase, unittest.TestCase):
 
     def repl_provider(self):
         return zsh_repl()
+
+    def test_leading_hash(self):
+        with TemporaryDirectory() as directory:
+            inbox = Path(directory) / "#inbox"
+            inbox.mkdir()
+            (inbox / "draft").touch()
+            self.sh.run_command("cd " + shlex.quote(directory))
+            self.assertEqual(self.sh.run_command("prog file #inbox/dra\t"), "#inbox/draft\r\n")
 
     def test_option_name_matching(self):
         self.sh.run_command("cd " + shlex.quote(TEST_DIR))
