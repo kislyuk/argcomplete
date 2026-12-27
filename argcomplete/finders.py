@@ -28,6 +28,10 @@ safe_actions = {
 }
 
 
+# Values of nargs that let a positional match no arguments.
+_zero_or_more_nargs = (argparse.OPTIONAL, argparse.ZERO_OR_MORE, argparse.REMAINDER)
+
+
 def default_validator(completion: str, prefix: str) -> bool:
     return completion.startswith(prefix)
 
@@ -450,6 +454,18 @@ class CompletionFinder:
             candidate = f"{optional_prefix}={value}" if optional_prefix else value
             completions.append(candidate)
             self._display_completions[candidate] = description
+
+        for i, action in enumerate(active_actions):
+            if (
+                not action.option_strings
+                and action.nargs == argparse.OPTIONAL
+                and action_is_open(action)
+                and all(a.nargs in _zero_or_more_nargs for a in active_actions[i + 1 :])
+            ):
+                # Positionals are filled in order, and no later one needs an argument,
+                # so this one takes the next argument.
+                active_actions = active_actions[: i + 1]
+                break
 
         complete_remaining_positionals = False
         for active_action in active_actions:

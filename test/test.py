@@ -1004,6 +1004,33 @@ class TestArgcomplete(unittest.TestCase):
         for cmd, output in expected_outputs:
             self.assertEqual(set(self.run_completer(make_parser(), cmd)), set(output))
 
+    def test_nargs_consecutive_optional(self):
+        def make_parser(*nargs):
+            parser = ArgumentParser(add_help=False)
+            for name, value in zip(("foo", "bar", "baz"), nargs):
+                parser.add_argument(name, choices=[name], nargs=value)
+            return parser
+
+        expected_outputs = (
+            # The first one without a value takes the next argument.
+            (("?", "?", "?"), "prog ", ["foo "]),
+            (("?", "?", "?"), "prog -- ", ["foo "]),
+            (("?", "?", "?"), "prog foo ", ["bar "]),
+            (("?", "?", "?"), "prog foo bar ", ["baz "]),
+            (("?", "?", "?"), "prog b", [""]),
+            (("?", "*"), "prog ", ["foo "]),
+            (("?", argparse.REMAINDER), "prog ", ["foo "]),
+            ((None, "?", "?"), "prog foo ", ["bar "]),
+            # A later one that needs an argument can take it instead.
+            (("?", "?", None), "prog ", ["foo", "bar", "baz"]),
+            (("?", "?", None), "prog foo ", ["foo", "bar", "baz"]),
+            (("?", "+"), "prog ", ["foo", "bar"]),
+        )
+
+        for nargs, cmd, output in expected_outputs:
+            with self.subTest(nargs=nargs, cmd=cmd):
+                self.assertEqual(set(self.run_completer(make_parser(*nargs), cmd)), set(output))
+
     def test_optional_nargs(self):
         def make_parser():
             parser = ArgumentParser()
