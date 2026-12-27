@@ -232,8 +232,7 @@ class shlex:
                         break  # emit current token
                     else:
                         continue
-                # Modified by argcomplete: As in the shell, a comment can only start at the beginning of a word
-                elif nextchar in self.commenters and not self.whitespace_split:
+                elif nextchar in self.commenters:
                     self.instream.readline()
                     self.lineno += 1
                     if self.posix:
