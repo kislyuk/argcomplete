@@ -1770,6 +1770,14 @@ class TestBash(TestBashZshBase, unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(self.sh.run_command(command), expected + "\r\n")
 
+    def test_at_sign(self):
+        # Bash breaks words at "@" while hostcomplete is on, which is the default without bash-completion.
+        for flag in "-s", "-u":
+            with self.subTest(flag=flag):
+                self.sh.run_command(f"shopt {flag} hostcomplete")
+                for word in "u", "u@", "u@h":
+                    self.assertEqual(self.sh.run_command(f"prog spec {word}\t"), "u@h\r\n")
+
     def test_one_space_after_exact(self):
         """Test exactly one space is appended after an exact match."""
         # Actual command run is 'echo "prog basic foo "'.
