@@ -318,6 +318,19 @@ class TestArgcomplete(unittest.TestCase):
         for cmd, output in expected_outputs:
             self.assertEqual(set(self.run_completer(make_parser(), cmd)), set(output))
 
+    def test_negative_number_choices(self):
+        parser = ArgumentParser()
+        parser.add_argument("--offset", type=int, choices=[-1, -20, 3])
+        parser.add_argument("level", type=float, nargs="?", choices=[-0.5, 2.0])
+
+        self.assertEqual(self.run_completer(parser, "prog --offset -2"), ["-20 "])
+        self.assertEqual(self.run_completer(parser, "prog -0"), ["-0.5 "])
+        self.assertCountEqual(self.run_completer(parser, "prog -"), ["-h", "--help", "--offset"])
+
+        # A parser with an option that looks like a negative number treats such words as options.
+        parser.add_argument("-2", dest="two", action="store_true")
+        self.assertEqual(self.run_completer(parser, "prog --offset 3 -2"), ["-2 "])
+
     def test_suppress_args(self):
         def make_parser():
             parser = ArgumentParser()

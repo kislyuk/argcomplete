@@ -418,10 +418,17 @@ class CompletionFinder:
                 return False
         return True
 
+    @staticmethod
+    def _is_option_prefix(parser, cword_prefix):
+        if not cword_prefix or cword_prefix[0] not in parser.prefix_chars:
+            return False
+        # Like argparse, treat a negative number as a value unless the parser has options that look like one.
+        return not (parser._negative_number_matcher.match(cword_prefix) and not parser._has_negative_number_optionals)
+
     def _complete_active_option(self, parser, next_positional, cword_prefix, parsed_args, completions):
         debug(f"Active actions (L={len(parser.active_actions)}): {parser.active_actions}")
 
-        isoptional = cword_prefix and cword_prefix[0] in parser.prefix_chars
+        isoptional = self._is_option_prefix(parser, cword_prefix)
         optional_prefix = ""
         active_actions = parser.active_actions
         greedy_actions = [x for x in active_actions if action_is_greedy(x, isoptional)]
@@ -520,7 +527,7 @@ class CompletionFinder:
         debug("all active parsers:", active_parsers)
         active_parser = active_parsers[-1]
         debug("active_parser:", active_parser)
-        is_option = bool(cword_prefix) and cword_prefix[0] in active_parser.prefix_chars
+        is_option = self._is_option_prefix(active_parser, cword_prefix)
         if self.always_complete_options or is_option:
             option_prefix = cword_prefix
             if is_option and "=" not in cword_prefix and os.environ.get("_ARGCOMPLETE_SHELL") == "zsh":
