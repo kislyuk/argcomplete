@@ -257,9 +257,6 @@ class CompletionFinder:
 
         self.completing = False
 
-        if "--" in comp_words:
-            self.always_complete_options = False
-
         completions = self.collect_completions(active_parsers, parsed_args, cword_prefix)
         completions = self.filter_completions(completions)
         if require_prefix:
@@ -418,13 +415,22 @@ class CompletionFinder:
                 return False
         return True
 
-    def _complete_active_option(self, parser, next_positional, cword_prefix, parsed_args, completions):
+    @staticmethod
+    def _is_option_prefix(parser, word):
+        if not word or word[0] not in parser.prefix_chars:
+            return False
+        if len(word) == 1:
+            return True
+        if parser._get_option_tuples(word):
+            return True
+        return parser._parse_optional(word) is not None
+
+    def _complete_active_option(self, parser, is_option, cword_prefix, parsed_args, completions):
         debug(f"Active actions (L={len(parser.active_actions)}): {parser.active_actions}")
 
-        isoptional = cword_prefix and cword_prefix[0] in parser.prefix_chars
         optional_prefix = ""
         active_actions = parser.active_actions
-        greedy_actions = [x for x in active_actions if action_is_greedy(x, isoptional)]
+        greedy_actions = [x for x in active_actions if action_is_greedy(x, is_option)]
         if greedy_actions:
             assert len(greedy_actions) == 1, "expect at most 1 greedy action"
             active_actions = greedy_actions
@@ -433,7 +439,7 @@ class CompletionFinder:
             debug("Resetting completions because", greedy_actions[0], "must consume the next argument")
             self._display_completions = {}
             completions = []
-        elif isoptional:
+        elif is_option:
             if "=" in cword_prefix:
                 # Special case for when the current word is "--optional=PARTIAL_VALUE".
                 # The completer runs on PARTIAL_VALUE. The prefix is added back to the completions
@@ -443,7 +449,6 @@ class CompletionFinder:
                     # Only this option can consume a value attached to its token.
                     active_actions = [parser.final_option]
             else:
-                # Only run completers if current word does not start with - (is not an optional)
                 return completions
 
         def add_completion(value: str, description: str) -> None:
@@ -520,8 +525,9 @@ class CompletionFinder:
         debug("all active parsers:", active_parsers)
         active_parser = active_parsers[-1]
         debug("active_parser:", active_parser)
-        is_option = bool(cword_prefix) and cword_prefix[0] in active_parser.prefix_chars
-        if self.always_complete_options or is_option:
+        options_allowed = not getattr(active_parser, "_options_ended", False)
+        is_option = options_allowed and self._is_option_prefix(active_parser, cword_prefix)
+        if options_allowed and (self.always_complete_options or is_option):
             option_prefix = cword_prefix
             if is_option and "=" not in cword_prefix and os.environ.get("_ARGCOMPLETE_SHELL") == "zsh":
                 # Let zsh apply its matching rules to option names with the same prefix character.
@@ -535,9 +541,7 @@ class CompletionFinder:
         if isinstance(next_positional, argparse._SubParsersAction):
             completions += self._get_subparser_completions(next_positional, cword_prefix)
 
-        completions = self._complete_active_option(
-            active_parser, next_positional, cword_prefix, parsed_args, completions
-        )
+        completions = self._complete_active_option(active_parser, is_option, cword_prefix, parsed_args, completions)
         debug("active options:", completions)
         debug("display completions:", self._display_completions)
 
