@@ -103,6 +103,7 @@ class IntrospectiveArgumentParser(ArgumentParser):
         _num_consumed_args.clear()  # Added by argcomplete
         self._argcomplete_namespace = namespace
         self.active_actions: list[Action] = []  # Added by argcomplete
+        self.started_positional_remainder: Action | None = None  # Added by argcomplete
         self.final_option: Action | None = None  # Added by argcomplete. Value-taking option in the final token, if any.
         # replace arg strings that are file references
         if self.fromfile_prefix_chars is not None:
@@ -298,9 +299,20 @@ class IntrospectiveArgumentParser(ArgumentParser):
             # and add the Positional and its args to the list
             for action, arg_count in zip(positionals, arg_counts):  # Added by argcomplete
                 self.active_actions.append(action)  # Added by argcomplete
+            positionals_start = start_index  # Added by argcomplete
             for action, arg_count in zip(positionals, arg_counts):
                 args = arg_strings[start_index : start_index + arg_count]
                 # Begin added by argcomplete
+                # After the fixed-size positionals in this run, a trailing
+                # REMAINDER receives the next token even if it looks like an option.
+                # Variable-length positionals can still take more tokens.
+                if (
+                    action.nargs == REMAINDER
+                    and action is positionals[-1]
+                    and start_index > positionals_start
+                    and all(p.nargs is None or isinstance(p.nargs, int) for p in positionals[:-1])
+                ):
+                    self.started_positional_remainder = action
                 # The matcher includes the '--' separator in its token count.
                 # Ordinary positionals only receive values; PARSER/REMAINDER
                 # can retain '--' as part of their arguments.

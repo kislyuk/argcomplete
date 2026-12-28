@@ -1056,6 +1056,47 @@ class TestArgcomplete(unittest.TestCase):
         for cmd, output in expected_outputs:
             self.assertEqual(set(self.run_completer(make_parser(), cmd)), set(output))
 
+    def test_positional_remainder_after_required_positional(self):
+        def make_parser():
+            parser = ArgumentParser()
+            parser.add_argument("--foo", action="store_true")
+            parser.add_argument("command", choices=["run"])
+            remainder = parser.add_argument("args", nargs=argparse.REMAINDER)
+
+            def complete_remainder(action, **kwargs):
+                self.assertEqual(argcomplete.get_num_consumed_args(action), 0)
+                return ["value", "--forward"]
+
+            remainder.completer = complete_remainder
+            return parser
+
+        parsed = make_parser().parse_args(["run", "--foo"])
+        self.assertFalse(parsed.foo)
+        self.assertEqual(parsed.args, ["--foo"])
+
+        for command, expected in (
+            ("prog --fo", ["--foo "]),
+            ("prog --foo run ", ["value", "--forward"]),
+            ("prog run ", ["value", "--forward"]),
+            ("prog run --fo", ["--forward "]),
+        ):
+            with self.subTest(command=command):
+                self.assertCountEqual(self.run_completer(make_parser(), command), expected)
+
+    def test_positional_remainder_already_consuming_values(self):
+        parser = ArgumentParser()
+        parser.add_argument("first", choices=["left", "--left"], nargs=argparse.REMAINDER)
+        parser.add_argument("second", choices=["right", "--right"], nargs=argparse.REMAINDER)
+
+        self.assertEqual(self.run_completer(parser, "prog left --l"), ["--left "])
+
+    def test_positional_remainder_after_variable_length_positional(self):
+        parser = ArgumentParser()
+        parser.add_argument("inputs", choices=["first", "second"], nargs="*")
+        parser.add_argument("args", choices=["extra"], nargs=argparse.REMAINDER)
+
+        self.assertEqual(self.run_completer(parser, "prog first s"), ["second "])
+
     def test_skipped_completer(self):
         parser = ArgumentParser(add_help=False)
         parser.add_argument("--foo", choices=["--bar"])

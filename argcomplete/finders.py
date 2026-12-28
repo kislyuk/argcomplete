@@ -424,7 +424,11 @@ class CompletionFinder:
         isoptional = cword_prefix and cword_prefix[0] in parser.prefix_chars
         optional_prefix = ""
         active_actions = parser.active_actions
-        greedy_actions = [x for x in active_actions if action_is_greedy(x, isoptional)]
+        greedy_actions = [
+            action
+            for action in active_actions
+            if action is parser.started_positional_remainder or action_is_greedy(action, isoptional)
+        ]
         if greedy_actions:
             assert len(greedy_actions) == 1, "expect at most 1 greedy action"
             active_actions = greedy_actions
