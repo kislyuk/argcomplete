@@ -265,18 +265,12 @@ class CompletionFinder:
             self._display_completions = {
                 c: self._display_completions[c] for c in completions if c in self._display_completions
             }
-        # Bash keeps the text before an open quote. For --offset -'2, return 20 so Bash builds -20.
-        # Trim that text for long options (a doubled prefix) and values, including filenames after --.
-        # Ask argparse to distinguish negative numbers from short options, which keep the whole word.
         if (
             word_before_quote
             and os.environ.get("_ARGCOMPLETE_SHELL") == "bash"
-            and (
-                cword_prefix.startswith(cword_prefix[0] * 2)
-                or getattr(active_parsers[-1], "_options_ended", False)
-                or not self._is_option_prefix(active_parsers[-1], cword_prefix)
-            )
+            and (cword_prefix[0] not in active_parsers[-1].prefix_chars or cword_prefix.startswith(cword_prefix[0] * 2))
         ):
+            # Bash keeps the part of the word before its open quote. Only matching suffixes can be inserted.
             suffixes = {
                 c[len(word_before_quote) :]: self._display_completions.get(c, "")
                 for c in completions

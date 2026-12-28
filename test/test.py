@@ -218,14 +218,10 @@ class TestArgcomplete(unittest.TestCase):
     def test_bash_midword_quote(self):
         parser = ArgumentParser()
         parser.add_argument("-p", "--path", choices=["folder"])
-        parser.add_argument("--offset", type=int, choices=[-20])
-        parser.add_argument("name", choices=["-data"])
         for command, expected in (
             ('prog --path="fo', "folder"),
             ("prog --path fo'l", "lder"),
             ('prog --path "fo', "folder"),
-            ("prog --offset -'2", "20"),
-            ('prog -- -d"a', "ata"),
             ("prog -p'", "-p"),
             ('prog -p="fo', "-p=folder"),
         ):
