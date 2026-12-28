@@ -22,6 +22,7 @@ safe_actions = {
     argparse._StoreConstAction,
     argparse._StoreTrueAction,
     argparse._StoreFalseAction,
+    argparse.BooleanOptionalAction,
     argparse._AppendAction,
     argparse._AppendConstAction,
     argparse._CountAction,

@@ -452,6 +452,18 @@ class TestArgcomplete(unittest.TestCase):
         for cmd, output in zsh_expected_outputs:
             self.assertEqual(set(self.run_completer(make_parser(), cmd, shell="zsh")), set(output))
 
+    def test_completers_see_boolean_optional_values(self):
+        def c_value(prefix, parsed_args, **kwargs):
+            return [str(parsed_args.color)]
+
+        parser = ArgumentParser(add_help=False)
+        parser.add_argument("--color", action=argparse.BooleanOptionalAction)
+        parser.add_argument("--value").completer = c_value
+
+        self.assertEqual(self.run_completer(parser, "prog --value "), ["None "])
+        self.assertEqual(self.run_completer(parser, "prog --color --value "), ["True "])
+        self.assertEqual(self.run_completer(parser, "prog --no-color --value "), ["False "])
+
     def test_completer_consumed_arguments(self):
         parser = ArgumentParser()
         action_calls = []
