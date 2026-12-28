@@ -419,13 +419,10 @@ class CompletionFinder:
     def _is_option_prefix(parser, word):
         if not word or word[0] not in parser.prefix_chars:
             return False
-        if len(word) == 1:  # A bare prefix still requests option completion.
+        if len(word) == 1:
             return True
-        # Check for matches first because _parse_optional can raise or exit on ambiguous prefixes
-        # like --fo for --foo and --force in Python 3.12.6 and earlier, and in 3.13.0.
         if parser._get_option_tuples(word):
             return True
-        # Only None marks a possible value. Even an unknown option returns a tuple or list.
         return parser._parse_optional(word) is not None
 
     def _complete_active_option(self, parser, is_option, cword_prefix, parsed_args, completions):
