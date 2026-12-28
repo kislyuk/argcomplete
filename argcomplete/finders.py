@@ -15,7 +15,7 @@ from . import io as _io
 from .completers import BaseCompleter, ChoicesCompleter, FilesCompleter, SuppressCompleter
 from .io import debug, mute_stderr
 from .lexers import _split_line, split_line
-from .packages._argparse import IntrospectiveArgumentParser, action_is_greedy, action_is_open, action_is_satisfied
+from .packages._argparse import IntrospectiveArgumentParser, action_is_greedy
 
 safe_actions = {
     argparse._StoreAction,
@@ -451,20 +451,10 @@ class CompletionFinder:
             completions.append(candidate)
             self._display_completions[candidate] = description
 
-        complete_remaining_positionals = False
         for active_action in active_actions:
-            if not active_action.option_strings:  # action is a positional
-                if action_is_open(active_action):
-                    # Any positional arguments after this may slide down into this action
-                    # if more arguments are added (since the user may not be done yet),
-                    # so it is extremely difficult to tell which completers to run.
-                    # Running all remaining completers will probably show more than the user wants
-                    # but it also guarantees we won't miss anything.
-                    complete_remaining_positionals = True
-                if not complete_remaining_positionals:
-                    if action_is_satisfied(active_action) and not action_is_open(active_action):
-                        debug("Skipping", active_action)
-                        continue
+            if not active_action.option_strings and active_action not in parser.next_positionals:
+                debug("Skipping", active_action)
+                continue
 
             debug("Activating completion for", active_action, active_action._orig_class)
             # completer = getattr(active_action, "completer", DefaultCompleter())

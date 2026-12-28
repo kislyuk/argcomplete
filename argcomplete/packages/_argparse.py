@@ -99,10 +99,30 @@ class IntrospectiveArgumentParser(ArgumentParser):
         arg_count = self._match_argument(partial_action, arg_strings_pattern)
         return arg_strings_pattern[:arg_count].count("A")
 
+    def _get_next_positionals(self, positionals: list[Action], arg_strings_pattern: str) -> list[Action]:
+        # Added by argcomplete
+        # Let argparse match every number of arguments the user might still add
+        # and collect the positionals that receive the first of them.
+        next_index = len(arg_strings_pattern)
+        max_added_args = 1 + sum(action.nargs if isinstance(action.nargs, int) else 1 for action in positionals)
+        next_positionals = []
+        for num_added_args in range(1, max_added_args + 1):
+            stop = 0
+            for action, arg_count in zip(
+                positionals, self._match_arguments_partial(positionals, arg_strings_pattern + "A" * num_added_args)
+            ):
+                stop += arg_count
+                if stop > next_index:
+                    if action not in next_positionals:
+                        next_positionals.append(action)
+                    break
+        return next_positionals
+
     def _parse_known_args(self, arg_strings, namespace, intermixed=False, **kwargs):
         _num_consumed_args.clear()  # Added by argcomplete
         self._argcomplete_namespace = namespace
         self.active_actions: list[Action] = []  # Added by argcomplete
+        self.next_positionals: list[Action] = []  # Added by argcomplete
         self.final_option: Action | None = None  # Added by argcomplete. Value-taking option in the final token, if any.
         # replace arg strings that are file references
         if self.fromfile_prefix_chars is not None:
@@ -293,6 +313,7 @@ class IntrospectiveArgumentParser(ArgumentParser):
             match_partial = self._match_arguments_partial
             selected_pattern = arg_strings_pattern[start_index:]
             arg_counts = match_partial(positionals, selected_pattern)
+            self.next_positionals = self._get_next_positionals(positionals, selected_pattern)  # Added by argcomplete
 
             # slice off the appropriate arg strings for each Positional
             # and add the Positional and its args to the list

@@ -996,13 +996,36 @@ class TestArgcomplete(unittest.TestCase):
 
         expected_outputs = (
             ("prog ", ["foo", "bar", "-h", "--help"]),
-            ("prog foo ", ["foo", "bar", "-h", "--help"]),
+            ("prog foo ", ["bar", "-h", "--help"]),
             ("prog foo bar ", ["-h", "--help"]),
-            ("prog bar ", ["foo", "bar", "-h", "--help"]),
+            ("prog bar ", ["bar", "-h", "--help"]),
         )
 
         for cmd, output in expected_outputs:
             self.assertEqual(set(self.run_completer(make_parser(), cmd)), set(output))
+
+    def test_nargs_consecutive_positionals(self):
+        # Only offer a positional if argparse could give it the next argument.
+        cases = (
+            (("?", "?"), "prog ", ["p0"]),
+            (("?", "?"), "prog x ", ["p1"]),
+            (("?", "?"), "prog --foo x ", ["p0"]),
+            (("?", "?", None), "prog ", ["p0", "p2"]),
+            (("?", "?", None), "prog x ", ["p1", "p2"]),
+            (("*", "?"), "prog ", ["p0"]),
+            (("*", "?"), "prog x ", ["p0"]),
+            (("+", "*", None), "prog x ", ["p0", "p2"]),
+            (("?", 2), "prog x x ", ["p1"]),
+            ((None, "?", "*"), "prog x -- ", ["p1"]),
+        )
+        for nargs, command, expected in cases:
+            with self.subTest(nargs=nargs, command=command):
+                parser = ArgumentParser()
+                parser.add_argument("--foo")
+                for i, value in enumerate(nargs):
+                    parser.add_argument(f"p{i}", nargs=value).completer = lambda i=i, **kwargs: [f"p{i}"]
+                result = self.run_completer(parser, command, always_complete_options=False)
+                self.assertEqual([completion.strip() for completion in result], expected)
 
     def test_optional_nargs(self):
         def make_parser():
