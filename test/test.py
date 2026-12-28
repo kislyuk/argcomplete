@@ -292,6 +292,20 @@ class TestArgcomplete(unittest.TestCase):
                 self.assertEqual(self.run_completer(parser, "prog --how -- --format=m"), [""])
                 self.assertEqual(self.run_completer(parser, "prog --how -- R"), ["README.md "])
 
+    def test_completion_after_terminator(self):
+        # After "--", the current word is a positional value even if it
+        # starts with "-": option strings must not be offered, and
+        # positional choices starting with "-" must be reachable.
+        parser = ArgumentParser()
+        parser.add_argument("--verbose", action="store_true")
+        parser.add_argument("path", choices=["--force", "-x", "run"])
+
+        self.assertEqual(set(self.run_completer(parser, "prog -- -")), {"--force", "-x"})
+        self.assertEqual(self.run_completer(parser, "prog -- --f"), ["--force "])
+        self.assertEqual(self.run_completer(parser, "prog -- -x"), ["-x "])
+        # Without the terminator, "--" itself still completes option strings.
+        self.assertIn("--verbose", self.run_completer(parser, "prog --"))
+
     def test_readline_attached_value(self):
         os.environ.pop("_ARGCOMPLETE_COMP_WORDBREAKS")
         parser = ArgumentParser()
