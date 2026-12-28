@@ -265,6 +265,9 @@ class CompletionFinder:
             self._display_completions = {
                 c: self._display_completions[c] for c in completions if c in self._display_completions
             }
+        # Bash keeps the text before an open quote. For --offset -'2, return 20 so Bash builds -20.
+        # Trim that text for long options (a doubled prefix) and values, including filenames after --.
+        # Ask argparse to distinguish negative numbers from short options, which keep the whole word.
         if (
             word_before_quote
             and os.environ.get("_ARGCOMPLETE_SHELL") == "bash"
@@ -274,7 +277,6 @@ class CompletionFinder:
                 or not self._is_option_prefix(active_parsers[-1], cword_prefix)
             )
         ):
-            # Bash keeps the part of the word before its open quote. Only matching suffixes can be inserted.
             suffixes = {
                 c[len(word_before_quote) :]: self._display_completions.get(c, "")
                 for c in completions
@@ -425,9 +427,11 @@ class CompletionFinder:
             return False
         if len(word) == 1:  # A bare prefix still requests option completion.
             return True
-        # Older versions of argparse report ambiguous prefixes as errors in _parse_optional.
+        # Check for matches first because _parse_optional can raise or exit on ambiguous prefixes
+        # like --fo for --foo and --force in Python 3.12.6 and earlier, and in 3.13.0.
         if parser._get_option_tuples(word):
             return True
+        # Only None marks a possible value. Even an unknown option returns a tuple or list.
         return parser._parse_optional(word) is not None
 
     def _complete_active_option(self, parser, is_option, cword_prefix, parsed_args, completions):
