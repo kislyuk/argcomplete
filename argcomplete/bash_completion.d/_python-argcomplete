@@ -202,6 +202,10 @@ __python_argcomplete_which() {
     fi
 }
 
+__python_argcomplete_clear_zsh_match() {
+    unset _argcomplete_zsh_match
+}
+
 _python_argcomplete_global() {
 
     if [[ -n "${ZSH_VERSION-}" ]]; then
@@ -228,7 +232,8 @@ _python_argcomplete_global() {
     else
         local -a local_words
         local completion_line completion_point
-        if (( ${funcstack[(I)_python]} )); then
+        local -i inside_python=${funcstack[(I)_python]}
+        if (( inside_python )); then
             # _python may have shifted the interpreter and script out of words.
             # Keep the original buffer and cursor together in that case.
             local_words=( ${(z)BUFFER} )
@@ -293,7 +298,21 @@ _python_argcomplete_global() {
 
     if [[ $ARGCOMPLETE != 0 ]]; then
         if [[ -n "${ZSH_VERSION-}" ]]; then
+            local match_key="${_completer_num-}:${_matcher_num-}:$CURSOR:$BUFFER"
+            # Zsh can fall back to us both inside _python and after _python
+            # returns. Reuse matches already added for this completion attempt.
+            if (( ARGCOMPLETE > 1 && !inside_python && compstate[nmatches] )) &&
+               [[ ${_argcomplete_zsh_match-} == "$match_key" ]]; then
+                return 0
+            fi
+            local -i previous_matches=${compstate[nmatches]}
             __python_argcomplete_zsh "$executable" "${(@)req_argv[1, ${ARGCOMPLETE}-1]}"
+            local -i completion_status=$?
+            if (( ARGCOMPLETE > 1 && inside_python && compstate[nmatches] > previous_matches )); then
+                typeset -g _argcomplete_zsh_match="$match_key"
+                comppostfuncs+=(__python_argcomplete_clear_zsh_match)
+            fi
+            return $completion_status
         else
             __python_argcomplete_bash 1 "$executable" "${req_argv[@]:1:${ARGCOMPLETE}-1}"
         fi
