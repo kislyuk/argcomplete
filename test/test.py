@@ -1560,6 +1560,31 @@ class TestActivateGlobalScript(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertTrue(os.path.isfile(os.path.join("completions", "_python-argcomplete")))
 
+    def _activate(self, *args):
+        environment = os.environ.copy()
+        environment.update(HOME=os.getcwd(), PYTHONPATH=BASE_DIR, SHELL="/bin/sh")
+        result = subprocess.run(
+            [sys.executable, "-m", "argcomplete.scripts.activate_global_python_argcomplete", "--yes", *args],
+            env=environment,
+            check=False,
+            capture_output=True,
+            encoding="utf-8",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout
+
+    def test_no_defaults(self):
+        setting = "__python_argcomplete_no_defaults=1\n"
+        with TempDir(prefix="test_dir_home", dir="."):
+            os.mkdir("completions")
+            self.assertNotIn(setting, self._activate("--dest=-"))
+            code = self._activate("--dest=-", "--no-defaults")
+            self.assertIn(setting, code)
+            self._activate("--dest=completions", "--no-defaults")
+            self.assertEqual(Path("completions/_python-argcomplete").read_text(), code)
+            self._activate("--user", "--no-defaults")
+            self.assertIn(setting, Path(".bash_completion").read_text())
+
 
 class TestShellBase:
     """
@@ -1993,6 +2018,19 @@ class TestBashGlobal(TestBash, TestBashZshGlobalBase):
                     f.write("#!\n")
                 os.chmod(name, mode)
                 self.assertEqual(self.sh.run_command(f'./{name} targ\t"\1echo "'), f"./{name} target.txt \r\n")
+
+
+@unittest.skipIf(BASH_MAJOR_VERSION < 4, "complete -D not supported")
+class TestBashGlobalNoDefaults(TestBashGlobal):
+    install_cmd = 'eval "$(activate-global-python-argcomplete --dest=- --no-defaults)"'
+
+    def test_no_file_fallback(self):
+        with TempDir(prefix="test_dir_no_defaults", dir="."):
+            Path("target.txt").touch()
+            self.sh.run_command("cd " + shlex.quote(os.getcwd()))
+            self.assertEqual(self.sh.run_command('prog basic targ\t"\1echo "'), "prog basic targ\r\n")
+            # Commands that do not use argcomplete still complete file names.
+            self.assertEqual(self.sh.run_command('cat targ\t"\1echo "'), "cat target.txt \r\n")
 
 
 class TestZshGlobalExplicit(TestZsh, TestBashZshGlobalBase):

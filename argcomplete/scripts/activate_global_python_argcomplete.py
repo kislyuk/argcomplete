@@ -34,6 +34,9 @@ source "{activator}"
 # End added by argcomplete
 """
 
+bash_register_command = "complete -o default -o bashdefault -D -F _python_argcomplete_global\n"
+bash_no_defaults = "__python_argcomplete_no_defaults=1\n"
+
 parser: argparse.ArgumentParser = argparse.ArgumentParser(
     description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
 )
@@ -44,6 +47,13 @@ parser.add_argument(
     help='Specify the shell completion modules directory to install into, or "-" for stdout',
 )
 parser.add_argument("--user", help="Install into user directory", action="store_true")
+parser.add_argument(
+    "--no-defaults",
+    dest="use_defaults",
+    action="store_false",
+    help="when argcomplete generates no matches for a command, do not fallback to readline's default completion "
+    "(affects bash only)",
+)
 argcomplete.autocomplete(parser)
 args = None
 
@@ -76,11 +86,19 @@ def get_activator_path() -> str:
     return os.path.join(get_activator_dir(), "_python-argcomplete")
 
 
+def get_activator_code(use_defaults: bool) -> str:
+    with open(get_activator_path()) as fh:
+        code = fh.read()
+    if use_defaults:
+        return code
+    return code.replace(bash_register_command, bash_register_command + "    " + bash_no_defaults)
+
+
 def install_to_destination(dest: str) -> None:
+    assert args is not None
     activator = get_activator_path()
     if dest == "-":
-        with open(activator) as fh:
-            sys.stdout.write(fh.read())
+        sys.stdout.write(get_activator_code(args.use_defaults))
         return
     destdir = os.path.dirname(dest)
     if destdir and not os.path.exists(destdir):
@@ -92,7 +110,10 @@ def install_to_destination(dest: str) -> None:
             )
     try:
         print(f"Installing {activator} to {dest}...", file=sys.stderr)
-        shutil.copy(activator, dest)
+        dest_file = shutil.copy(activator, dest)
+        if not args.use_defaults:
+            with open(dest_file, "w") as fh:
+                fh.write(get_activator_code(use_defaults=False))
         print("Installed.", file=sys.stderr)
     except Exception as e:
         parser.error(
@@ -137,7 +158,12 @@ def link_zsh_user_rcfile(zsh_fpath: str | None = None) -> None:
 
 def link_bash_user_rcfile() -> None:
     bash_completion_user_file = os.path.expanduser("~/.bash_completion")
-    append_to_config_file(bash_completion_user_file, bash_shellcode.format(activator=get_activator_path()))
+    source_command = f'source "{get_activator_path()}"\n'
+    shellcode = bash_shellcode.format(activator=get_activator_path())
+    assert args is not None
+    if not args.use_defaults:
+        shellcode = shellcode.replace(source_command, source_command + bash_no_defaults)
+    append_to_config_file(bash_completion_user_file, shellcode)
 
 
 def link_user_rcfiles() -> None:

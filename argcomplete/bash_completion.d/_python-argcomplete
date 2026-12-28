@@ -295,6 +295,9 @@ _python_argcomplete_global() {
         if [[ -n "${ZSH_VERSION-}" ]]; then
             __python_argcomplete_zsh "$executable" "${(@)req_argv[1, ${ARGCOMPLETE}-1]}"
         else
+            # Set by activate-global-python-argcomplete --no-defaults. Commands that
+            # do not use argcomplete keep readline's default completion.
+            [[ -z "${__python_argcomplete_no_defaults-}" ]] || compopt +o default
             __python_argcomplete_bash 1 "$executable" "${req_argv[@]:1:${ARGCOMPLETE}-1}"
         fi
     elif [[ -n "${ZSH_VERSION-}" ]]; then

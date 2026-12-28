@@ -257,6 +257,9 @@ The script ``activate-global-python-argcomplete`` installs the global completion
 into an appropriate location on your system for both bash and zsh. The specific location depends on your platform and
 whether you installed argcomplete system-wide using ``sudo`` or locally (into your user's home directory).
 
+In bash, when your script generates no matches, the shell falls back to completing file names. To turn this off for
+argcomplete-capable commands, run ``activate-global-python-argcomplete --no-defaults``. Other commands are not affected.
+
 Zsh Support
 -----------
 Argcomplete supports zsh (the minimum required zsh version is 5.1). On top of plain completions like in bash, zsh
