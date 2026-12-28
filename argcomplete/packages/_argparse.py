@@ -145,7 +145,7 @@ class IntrospectiveArgumentParser(ArgumentParser):
 
         # join the pieces together to form the pattern
         arg_strings_pattern = ''.join(arg_string_pattern_parts)
-        options_ended = '-' in arg_strings_pattern  # Added by argcomplete: the cursor follows a '--' separator.
+        self._options_ended = '-' in arg_strings_pattern  # Added by argcomplete: the cursor follows a '--' separator.
 
         # converts arg strings to the appropriate and then takes the action
         seen_actions: set[Action] = set()
@@ -251,7 +251,7 @@ class IntrospectiveArgumentParser(ArgumentParser):
                 else:
                     start = start_index + 1
                     selected_patterns = arg_strings_pattern[start:]
-                    self.active_actions = [] if options_ended else [action]  # Added by argcomplete
+                    self.active_actions = [] if self._options_ended else [action]  # Added by argcomplete
                     if not selected_patterns and action.nargs != 0:  # Added by argcomplete
                         self.final_option = action  # Added by argcomplete
                     _num_consumed_args[action] = 0  # Added by argcomplete

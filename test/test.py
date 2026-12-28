@@ -318,6 +318,18 @@ class TestArgcomplete(unittest.TestCase):
         for cmd, output in expected_outputs:
             self.assertEqual(set(self.run_completer(make_parser(), cmd)), set(output))
 
+    def test_option_prefix(self):
+        parser = ArgumentParser()
+        parser.add_argument("--offset", type=int, choices=[-20, 3])
+        parser.add_argument("value", choices=["-0.5", "--other"])
+
+        self.assertEqual(self.run_completer(parser, "prog --offset -2"), ["-20 "])
+        self.assertEqual(self.run_completer(parser, "prog -0"), ["-0.5 "])
+        self.assertEqual(self.run_completer(parser, "prog -- --o"), ["--other "])
+
+        parser.add_argument("-2fast", action="store_true")
+        self.assertEqual(self.run_completer(parser, "prog -2", always_complete_options=False), ["-2fast "])
+
     def test_suppress_args(self):
         def make_parser():
             parser = ArgumentParser()
