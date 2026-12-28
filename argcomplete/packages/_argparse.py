@@ -104,19 +104,14 @@ class IntrospectiveArgumentParser(ArgumentParser):
         self._argcomplete_namespace = namespace
         self.active_actions: list[Action] = []  # Added by argcomplete
         self.final_option: Action | None = None  # Added by argcomplete. Value-taking option in the final token, if any.
-        # Added by argcomplete: completion needs fresh state even if reading an argument file fails.
-        action_conflicts: dict[Action, list[Action]] = {}  # Added by argcomplete
-        self._action_conflicts = action_conflicts  # Added by argcomplete
-        seen_non_default_actions: set[Action] = set()  # Added by argcomplete
-        self._seen_non_default_actions = seen_non_default_actions  # Added by argcomplete
-        self._options_ended = '--' in arg_strings  # Added by argcomplete
         # replace arg strings that are file references
         if self.fromfile_prefix_chars is not None:
             arg_strings = self._read_args_from_files(arg_strings)
-            self._options_ended = '--' in arg_strings  # Added by argcomplete
 
         # map all mutually exclusive arguments to the other arguments
         # they can't occur with
+        action_conflicts: dict[Action, list[Action]] = {}
+        self._action_conflicts = action_conflicts  # Added by argcomplete
         for mutex_group in self._mutually_exclusive_groups:
             group_actions = mutex_group._group_actions
             for i, mutex_action in enumerate(mutex_group._group_actions):
@@ -150,9 +145,12 @@ class IntrospectiveArgumentParser(ArgumentParser):
 
         # join the pieces together to form the pattern
         arg_strings_pattern = ''.join(arg_string_pattern_parts)
+        self._options_ended = '-' in arg_strings_pattern  # Added by argcomplete: the cursor follows a '--' separator.
 
         # converts arg strings to the appropriate and then takes the action
         seen_actions: set[Action] = set()
+        seen_non_default_actions: set[Action] = set()
+        self._seen_non_default_actions = seen_non_default_actions  # Added by argcomplete
 
         def take_action(action, argument_strings, option_string=None):
             seen_actions.add(action)
