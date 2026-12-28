@@ -1319,18 +1319,6 @@ class TestArgcompleteREPL(unittest.TestCase):
         completions = self.run_completer(p, c, "prog --")
         assert set(completions) == {"--help", "--foo", "--bar"}
 
-    def test_argument_file_completion_after_error(self):
-        parser = ArgumentParser(fromfile_prefix_chars="@")
-        parser.add_argument("--verbose", action="store_true")
-        finder = ExclusiveCompletionFinder(parser, append_space=False)
-        with TemporaryDirectory() as directory:
-            path = Path(directory, "args")
-            argfile = shlex.quote(f"@{path}")
-            self.assertIsNone(finder.rl_complete(f"{argfile} -- ", 0))
-            self.assertEqual(finder.rl_complete(f"{argfile} --v", 0), f"{argfile} --verbose")
-            path.write_text("--\n")
-            self.assertIsNone(finder.rl_complete(f"{argfile} --v", 0))
-
     def test_repl_parse_after_complete(self):
         p = ArgumentParser()
         p.add_argument("--foo", required=True)

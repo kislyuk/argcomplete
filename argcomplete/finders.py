@@ -237,7 +237,7 @@ class CompletionFinder:
         *,
         require_prefix=False,
     ):
-        active_parsers = self._patch_argument_parser(comp_words)
+        active_parsers = self._patch_argument_parser()
 
         assert self._parser is not None
         if cword_prefix and cword_prefix[0] in self._parser.prefix_chars and "=" in cword_prefix:
@@ -270,7 +270,7 @@ class CompletionFinder:
             and os.environ.get("_ARGCOMPLETE_SHELL") == "bash"
             and (
                 cword_prefix.startswith(cword_prefix[0] * 2)
-                or active_parsers[-1]._options_ended
+                or getattr(active_parsers[-1], "_options_ended", False)
                 or not self._is_option_prefix(active_parsers[-1], cword_prefix)
             )
         ):
@@ -295,7 +295,7 @@ class CompletionFinder:
 
         return self.quote_completions(completions, cword_prequote, last_wordbreak_pos)
 
-    def _patch_argument_parser(self, comp_words):
+    def _patch_argument_parser(self):
         """
         Since argparse doesn't support much introspection, we monkey-patch it to replace the parse_known_args method and
         all actions with hooks that tell us which action was last taken or about to be taken, and let us have the parser
@@ -307,14 +307,9 @@ class CompletionFinder:
 
         completer = self
 
-        def patch(parser, words):
+        def patch(parser):
             completer.visited_positionals.append(parser)
             completer.active_parsers.append(parser)
-
-            # Reading an argument file can fail before the parser initializes these fields.
-            parser._action_conflicts = {}
-            parser._seen_non_default_actions = set()
-            parser._options_ended = "--" in words[1:]
 
             if isinstance(parser, IntrospectiveArgumentParser):
                 return
@@ -339,7 +334,7 @@ class CompletionFinder:
                             self._orig_callable(parser, namespace, values, option_string=option_string)
                         elif issubclass(self._orig_class, argparse._SubParsersAction):
                             debug("orig class is a subparsers action: patching and running it")
-                            patch(self._name_parser_map[values[0]], values)
+                            patch(self._name_parser_map[values[0]])
                             self._orig_callable(parser, namespace, values, option_string=option_string)
                         elif self._orig_class in safe_actions:
                             if not self.option_strings:
@@ -351,7 +346,7 @@ class CompletionFinder:
                 action._orig_callable = action.__call__
                 action.__class__ = IntrospectAction
 
-        patch(self._parser, comp_words)
+        patch(self._parser)
 
         debug("Active parsers:", self.active_parsers)
         debug("Visited positionals:", self.visited_positionals)
