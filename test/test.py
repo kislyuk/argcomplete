@@ -218,10 +218,14 @@ class TestArgcomplete(unittest.TestCase):
     def test_bash_midword_quote(self):
         parser = ArgumentParser()
         parser.add_argument("-p", "--path", choices=["folder"])
+        parser.add_argument("--offset", type=int, choices=[-20])
+        parser.add_argument("name", choices=["-data"])
         for command, expected in (
             ('prog --path="fo', "folder"),
             ("prog --path fo'l", "lder"),
             ('prog --path "fo', "folder"),
+            ("prog --offset -'2", "20"),
+            ('prog -- -d"a', "ata"),
             ("prog -p'", "-p"),
             ('prog -p="fo', "-p=folder"),
         ):
@@ -1314,6 +1318,18 @@ class TestArgcompleteREPL(unittest.TestCase):
 
         completions = self.run_completer(p, c, "prog --")
         assert set(completions) == {"--help", "--foo", "--bar"}
+
+    def test_argument_file_completion_after_error(self):
+        parser = ArgumentParser(fromfile_prefix_chars="@")
+        parser.add_argument("--verbose", action="store_true")
+        finder = ExclusiveCompletionFinder(parser, append_space=False)
+        with TemporaryDirectory() as directory:
+            path = Path(directory, "args")
+            argfile = shlex.quote(f"@{path}")
+            self.assertIsNone(finder.rl_complete(f"{argfile} -- ", 0))
+            self.assertEqual(finder.rl_complete(f"{argfile} --v", 0), f"{argfile} --verbose")
+            path.write_text("--\n")
+            self.assertIsNone(finder.rl_complete(f"{argfile} --v", 0))
 
     def test_repl_parse_after_complete(self):
         p = ArgumentParser()
