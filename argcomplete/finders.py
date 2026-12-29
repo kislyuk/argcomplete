@@ -290,6 +290,10 @@ class CompletionFinder:
             self._display_completions.update(replies)
             return list(replies)
 
+        if last_wordbreak_pos is not None and cword_prefix[last_wordbreak_pos] == "@":
+            # Unlike the other word breaks, Bash keeps "@" in the word that it replaces.
+            last_wordbreak_pos -= 1
+
         return self.quote_completions(completions, cword_prequote, last_wordbreak_pos)
 
     def _patch_argument_parser(self):

@@ -34,7 +34,7 @@ subparsers = parser.add_subparsers()
 subparsers.add_parser("basic", help="basic help\nnext line of help").add_argument("arg", choices=["foo", "bar", "baz"])
 subparsers.add_parser("space").add_argument("arg", choices=["foo bar", "baz"])
 subparsers.add_parser("cont").add_argument("arg").completer = complete_cont
-subparsers.add_parser("spec").add_argument("arg", choices=["d$e$f", "d$e$g", "x!x", r"y\y"])
+subparsers.add_parser("spec").add_argument("arg", choices=["d$e$f", "d$e$g", "x!x", r"y\y", "u@h"])
 subparsers.add_parser("quote").add_argument("arg", choices=["1'1", '2"2'])
 subparsers.add_parser("glob").add_argument("arg", choices=["g*b"])
 subparsers.add_parser("tilde").add_argument("arg").completer = argcomplete.ChoicesCompleter(["~/literal"])
