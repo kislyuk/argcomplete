@@ -1263,6 +1263,30 @@ class TestArgcomplete(unittest.TestCase):
         sc = shellcode(["prog"], shell="fish")
         sc = shellcode(["prog"], shell="fish", argcomplete_script="~/.bash_completion.d/prog.py")
 
+    def test_shellcode_external_script_suffix(self):
+        func_names = {}
+        for script in (
+            "prog",
+            "/Users/josh/Code/server/h",
+            "/tmp/my script (1).py",
+            "/tmp/a/b",
+            "/tmp/a-b",
+        ):
+            with self.subTest(script=script):
+                sc = shellcode(["prog"], shell="bash", argcomplete_script=script)
+                match = re.search(r"complete .* -F (\S+) prog\b", sc)
+                self.assertIsNotNone(match)
+                func_name = match.group(1)
+                func_names[script] = func_name
+                self.assertRegex(func_name, r"^_python_argcomplete_[a-zA-Z0-9_]+$")
+                with NamedTemporaryFile() as fh:
+                    fh.write(sc.encode())
+                    fh.flush()
+                    subprocess.check_call(["bash", "-n", fh.name])
+
+        self.assertEqual(func_names["prog"], "_python_argcomplete_prog")
+        self.assertNotEqual(func_names["/tmp/a/b"], func_names["/tmp/a-b"])
+
     def test_option_help(self):
         os.environ["_ARGCOMPLETE_DFS"] = "\t"
         os.environ["_ARGCOMPLETE_SUPPRESS_SPACE"] = "1"
@@ -1908,6 +1932,21 @@ class TestZsh(TestBashZshBase, unittest.TestCase):
         self.sh.run_command("setopt BASH_REMATCH")
         self.test_continuation()
         self.assertEqual(self.sh.run_command("[[ -o BASH_REMATCH ]] && echo on || echo off"), "on\r\n")
+
+    def test_external_script_compdump(self):
+        self.sh.run_command('other_prog() { echo "$2"; }')
+        with TemporaryDirectory() as directory:
+            script_path = Path(directory) / "sub dir" / "prog"
+            script_path.parent.mkdir()
+            shutil.copy2(os.path.join(TEST_DIR, "prog"), script_path)
+            zcompdump = os.path.join(directory, "zcompdump")
+            reg_cmd = (
+                "eval \"$(register-python-argcomplete other_prog --external-argcomplete-script "
+                f"{shlex.quote(str(script_path))})\""
+            )
+            self.assertEqual(self.sh.run_command(reg_cmd), "")
+            self.assertEqual(self.sh.run_command(f"_comp_dumpfile={shlex.quote(zcompdump)} compdump"), "")
+            self.assertEqual(self.sh.run_command("other_prog basic f\t"), "foo\r\n")
 
 
 class TestBashZshGlobalBase(TestBashZshBase):
