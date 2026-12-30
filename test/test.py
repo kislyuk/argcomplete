@@ -215,6 +215,14 @@ class TestArgcomplete(unittest.TestCase):
         for cmd, output in expected_outputs:
             self.assertEqual(set(self.run_completer(make_parser(), cmd)), set(output))
 
+    def test_escaped_special_in_double_quotes(self):
+        # Inside double quotes, bash treats \$ and \` as escapes, so the
+        # value being completed is a$b / a`b, not a\$b / a\`b.
+        parser = ArgumentParser()
+        parser.add_argument("--name", choices=["a$b-c", "a`b-c", "other"])
+        self.assertEqual(self.run_completer(parser, r'prog --name "a\$b'), [r"a\$b-c"])
+        self.assertEqual(self.run_completer(parser, r'prog --name "a\`b'), [r"a\`b-c"])
+
     def test_bash_midword_quote(self):
         parser = ArgumentParser()
         parser.add_argument("-p", "--path", choices=["folder"])
@@ -1453,7 +1461,6 @@ class TestSplitLine(unittest.TestCase):
         self.assertEqual(self.prefix("a$b"), "a$b")
         self.assertEqual(self.prefix("a`b"), "a`b")
 
-    @unittest.expectedFailure
     def test_escaped_special_in_double_quotes(self):
         self.assertEqual(self.prefix(r'"a\$b'), "a$b")
         self.assertEqual(self.prefix(r'"a\`b'), "a`b")

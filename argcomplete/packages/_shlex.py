@@ -216,7 +216,15 @@ class shlex:
                     raise ValueError("No escaped character")
                 # In posix shells, only the quote itself or the escape
                 # character may be escaped within quotes.
-                if escapedstate in self.quotes and nextchar != self.state and nextchar != escapedstate:
+                # Modified by argcomplete: within double quotes, a backslash
+                # also escapes $ and `, as in bash, so that a word typed as
+                # "a\$b" is completed as the value a$b.
+                if (
+                    escapedstate in self.quotes
+                    and nextchar != self.state
+                    and nextchar != escapedstate
+                    and not (escapedstate == '"' and nextchar in "$`")
+                ):
                     self.token += self.state
                 self.token += nextchar
                 self.state = escapedstate
