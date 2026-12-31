@@ -2085,5 +2085,26 @@ class Warn(unittest.TestCase):
         self.assertEqual("\nMy hands are tied\n", test_stream.getvalue())
 
 
+class TestCheckConsoleScriptEncoding(unittest.TestCase):
+    def test_utf8_module_under_non_utf8_locale(self):
+        with TemporaryDirectory() as path:
+            files = {
+                "enc_mod.py": "# PYTHON_ARGCOMPLETE_OK\n# \u00c1rvore\n",
+                "enc-tool": "from enc_mod import main\nsys.exit(main())\n",
+                os.path.join("enc-1.dist-info", "METADATA"): "Name: enc\nVersion: 1\n",
+                os.path.join("enc-1.dist-info", "entry_points.txt"): "[console_scripts]\nenc-tool = enc_mod:main\n",
+            }
+            os.mkdir(os.path.join(path, "enc-1.dist-info"))
+            for name, content in files.items():
+                with open(os.path.join(path, name), "w", encoding="utf-8") as f:
+                    f.write(content)
+            python_path = os.pathsep.join([path, BASE_DIR])
+            # A locale encoding that cannot decode the module
+            env = dict(os.environ, PYTHONPATH=python_path, PYTHONUTF8="0", PYTHONCOERCECLOCALE="0", LC_ALL="C")
+            subprocess.check_call(
+                [sys.executable, "-m", "argcomplete._check_console_script", os.path.join(path, "enc-tool")], env=env
+            )
+
+
 if __name__ == "__main__":
     unittest.main()

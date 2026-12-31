@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import os
 import sys
+import tokenize
 from collections.abc import Iterable
 from importlib.metadata import EntryPoint
 from importlib.metadata import entry_points as importlib_entry_points
@@ -48,7 +49,7 @@ def main():
     import_name = function_name.split(".")[0]
 
     # Check this looks like the script we really expected.
-    with open(script_path) as f:
+    with tokenize.open(script_path) as f:
         script = f.read()
     if f"from {module_name} import {import_name}" not in script:
         raise ArgcompleteMarkerNotFound("does not appear to be a console script")
@@ -56,7 +57,7 @@ def main():
         raise ArgcompleteMarkerNotFound("does not appear to be a console script")
 
     # Look for the argcomplete marker in the script it imports.
-    with open(find(module_name, return_package=True)) as f:
+    with tokenize.open(find(module_name, return_package=True)) as f:
         head = f.read(1024)
     if "PYTHON_ARGCOMPLETE_OK" not in head:
         raise ArgcompleteMarkerNotFound("marker not found")
