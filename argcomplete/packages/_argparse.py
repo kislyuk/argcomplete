@@ -298,6 +298,10 @@ class IntrospectiveArgumentParser(ArgumentParser):
             # and add the Positional and its args to the list
             for action, arg_count in zip(positionals, arg_counts):  # Added by argcomplete
                 self.active_actions.append(action)  # Added by argcomplete
+                # Added by argcomplete: once this group consumes a positional, REMAINDER
+                # captures option strings even before it has received its first value.
+                if action.nargs == REMAINDER and any(arg_counts):
+                    self._options_ended = True
             for action, arg_count in zip(positionals, arg_counts):
                 args = arg_strings[start_index : start_index + arg_count]
                 # Begin added by argcomplete
