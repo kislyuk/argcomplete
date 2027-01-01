@@ -116,16 +116,23 @@ class _FilteredFilesCompleter(BaseCompleter):
         """
         Provide completions on prefix
         """
-        prefix_dir = os.path.dirname(prefix)
+        # Split the prefix at its last separator, keeping the directory part
+        # exactly as typed (including redundant separators such as "//") so
+        # that completions still start with the prefix.
+        sep_index = max(prefix.rfind("/"), prefix.rfind(os.sep))
+        if sep_index >= 0:
+            prefix_dir = prefix[: sep_index + 1]
+            incomplete_part = prefix[sep_index + 1 :]
+        else:
+            prefix_dir = ""
+            incomplete_part = prefix
         # Expand a leading "~" so that filesystem operations below work on a
         # real path (os.listdir("~") would otherwise raise FileNotFoundError).
-        # The completions keep the directory as typed, so that they still start with the prefix.
         target_dir = os.path.expanduser(prefix_dir)
         try:
             names = os.listdir(target_dir or ".")
         except Exception:
             return  # empty iterator
-        incomplete_part = os.path.basename(prefix)
         # Iterate on target_dir entries and filter on given predicate
         for name in names:
             if not name.startswith(incomplete_part):
@@ -133,7 +140,7 @@ class _FilteredFilesCompleter(BaseCompleter):
             candidate = os.path.join(target_dir, name)
             if not self.predicate(candidate):
                 continue
-            completion = os.path.join(prefix_dir, name)
+            completion = prefix_dir + name
             yield completion + "/" if os.path.isdir(candidate) else completion
 
 
