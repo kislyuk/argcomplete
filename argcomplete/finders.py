@@ -579,13 +579,17 @@ class CompletionFinder:
 
         This method is exposed for overriding in subclasses; there is no need to use it directly.
         """
-        filtered_completions = []
-        for completion in completions:
-            if self.exclude is not None and completion in self.exclude:
-                continue
-            if completion not in filtered_completions:
-                filtered_completions.append(completion)
-        return filtered_completions
+        completions = [c for c in completions if self.exclude is None or c not in self.exclude]
+
+        try:
+            return list(dict.fromkeys(completions))
+        except TypeError:
+            # A custom collect_completions() can return unhashable str subclasses.
+            filtered_completions = []
+            for completion in completions:
+                if completion not in filtered_completions:
+                    filtered_completions.append(completion)
+            return filtered_completions
 
     def quote_completions(
         self, completions: list[str], cword_prequote: str, last_wordbreak_pos: int | None

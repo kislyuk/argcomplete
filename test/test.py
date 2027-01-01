@@ -195,6 +195,32 @@ class TestArgcomplete(unittest.TestCase):
                 autocomplete(p, output_stream=t, exit_method=sys.exit)
             self.assertEqual(cm.exception.code, 1)
 
+    def test_filter_completions_avoids_pairwise_comparisons(self):
+        class Candidate(str):
+            comparisons = 0
+            __hash__ = str.__hash__
+
+            def __eq__(self, other):
+                Candidate.comparisons += 1
+                return super().__eq__(other)
+
+        candidates = [Candidate(str(i)) for i in range(32)]
+        finder = CompletionFinder(exclude={"skip"})
+        result = finder.filter_completions([*candidates, "skip", Candidate("0")])
+        self.assertLess(Candidate.comparisons, len(candidates))
+        self.assertEqual(result, candidates)
+        self.assertIs(result[0], candidates[0])
+
+    def test_filter_completions_unhashable_strings(self):
+        class Unhashable(str):
+            __hash__ = None
+
+        first = Unhashable("z")
+        finder = CompletionFinder(exclude=["skip"])
+        result = finder.filter_completions([first, "skip", "a", "z", Unhashable("a")])
+        self.assertEqual(result, ["z", "a"])
+        self.assertIs(result[0], first)
+
     def test_choices(self):
         def make_parser():
             parser = ArgumentParser()
