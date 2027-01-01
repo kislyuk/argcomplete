@@ -457,6 +457,15 @@ class CompletionFinder:
             completions.append(candidate)
             self._display_completions[candidate] = description
 
+        for i, action in enumerate(active_actions):
+            if not action.option_strings and action_is_open(action):
+                # Positionals consume greedily from left to right. If none of the later ones requires an argument,
+                # argparse always gives the word under the cursor to this one.
+                can_be_empty = (argparse.OPTIONAL, argparse.ZERO_OR_MORE, argparse.REMAINDER)
+                if all(later_action.nargs in can_be_empty for later_action in active_actions[i + 1 :]):
+                    active_actions = active_actions[: i + 1]
+                break
+
         complete_remaining_positionals = False
         for active_action in active_actions:
             if not active_action.option_strings:  # action is a positional

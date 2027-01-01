@@ -1028,6 +1028,26 @@ class TestArgcomplete(unittest.TestCase):
         for cmd, output in expected_outputs:
             self.assertEqual(set(self.run_completer(make_parser(), cmd)), set(output))
 
+    def test_nargs_followed_by_optional_positionals(self):
+        options = ["-h", "--help"]
+        test_cases = (
+            ("?", "?", "prog ", ["foo"]),
+            ("?", "?", "prog foo ", ["bar"]),
+            ("?", "?", "prog foo bar ", []),
+            ("?", "*", "prog ", ["foo"]),
+            ("?", "*", "prog foo ", ["bar"]),
+            ("?", argparse.REMAINDER, "prog ", ["foo"]),
+            ("*", "?", "prog foo ", ["foo"]),
+            ("+", "?", "prog foo ", ["foo"]),
+        )
+
+        for foo_nargs, bar_nargs, cmd, output in test_cases:
+            with self.subTest(foo_nargs=foo_nargs, bar_nargs=bar_nargs, cmd=cmd):
+                parser = ArgumentParser()
+                parser.add_argument("foo", nargs=foo_nargs).completer = lambda **_: ["foo"]
+                parser.add_argument("bar", nargs=bar_nargs).completer = lambda **_: ["bar"]
+                self.assertCountEqual(self.run_completer(parser, cmd), output + options)
+
     def test_optional_nargs(self):
         def make_parser():
             parser = ArgumentParser()
