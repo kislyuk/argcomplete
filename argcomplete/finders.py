@@ -351,7 +351,7 @@ class CompletionFinder:
         return self.active_parsers
 
     def _get_action_help(self, action):
-        if action.help is None:
+        if action.help is None or action.help == argparse.SUPPRESS:
             return ""
         if "%" not in action.help:
             return action.help
@@ -367,12 +367,19 @@ class CompletionFinder:
             p = parser.choices[key]
             aliases_by_parser.setdefault(p, []).append(key)
 
+        suppressed = set()
         for action in parser._get_subactions():
-            for alias in aliases_by_parser[parser.choices[action.dest]]:
+            aliases = aliases_by_parser[parser.choices[action.dest]]
+            if not self.print_suppressed and action.help == argparse.SUPPRESS:
+                suppressed.update(aliases)
+                continue
+            for alias in aliases:
                 if alias.startswith(cword_prefix):
                     self._display_completions[alias] = self._get_action_help(action)
 
-        completions = [subcmd for subcmd in parser.choices if subcmd.startswith(cword_prefix)]
+        completions = [
+            subcmd for subcmd in parser.choices if subcmd.startswith(cword_prefix) and subcmd not in suppressed
+        ]
         return completions
 
     def _include_options(self, action, cword_prefix):
