@@ -365,6 +365,31 @@ class TestArgcomplete(unittest.TestCase):
         for cmd, output in expected_outputs:
             self.assertEqual(set(self.run_completer(make_parser(), cmd, print_suppressed=True)), set(output))
 
+    def test_suppress_subparser(self):
+        def make_parser():
+            parser = ArgumentParser()
+            subparsers = parser.add_subparsers()
+            subparsers.add_parser("visible", aliases=["vis"])
+            subparsers.add_parser("hidden", help=SUPPRESS, aliases=["hid"])
+            return parser
+
+        expected_outputs = (("prog ", ["-h", "--help", "visible", "vis"]), ("prog h", [""]))
+
+        for cmd, output in expected_outputs:
+            self.assertEqual(set(self.run_completer(make_parser(), cmd)), set(output))
+
+        expected_outputs = (
+            ("prog ", ["-h", "--help", "visible", "vis", "hidden", "hid"]),
+            ("prog h", ["hidden", "hid"]),
+        )
+
+        for cmd, output in expected_outputs:
+            self.assertEqual(set(self.run_completer(make_parser(), cmd, print_suppressed=True)), set(output))
+
+        completions = self.run_completer(make_parser(), "prog ", shell="zsh", print_suppressed=True)
+        self.assertIn("hidden:", completions)
+        self.assertNotIn("hidden:==SUPPRESS==", completions)
+
     def test_action_activation(self):
         def make_parser():
             parser = ArgumentParser()
