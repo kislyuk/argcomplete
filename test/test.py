@@ -707,6 +707,10 @@ class TestArgcomplete(unittest.TestCase):
             self.assertEqual(c("def/"), {"def/baz/"})
             self.assertEqual(c("e"), set())
             self.assertEqual(c("def/k"), set())
+            # Completions must start with the prefix as typed, including
+            # redundant separators, or the default validator discards them.
+            self.assertEqual(c("abc//"), {"abc//baz/", "abc//faz/"})
+            self.assertEqual(c("abc//b"), {"abc//baz/"})
 
     def test_directory_completion_with_tilde(self):
         # Regression test for https://github.com/kislyuk/argcomplete/issues/529
