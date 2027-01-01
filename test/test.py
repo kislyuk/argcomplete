@@ -1071,6 +1071,7 @@ class TestArgcomplete(unittest.TestCase):
 
         expected_outputs = (
             ("prog ", ["pos", "--opt"] + options),
+            ("prog --f", ["--foo "]),
             ("prog --foo foo1 ", ["pos", "--opt"] + options),
             ("prog pos ", ["pos", "--opt"]),
             ("prog -- ", ["pos", "--opt"]),
@@ -1079,6 +1080,22 @@ class TestArgcomplete(unittest.TestCase):
 
         for cmd, output in expected_outputs:
             self.assertEqual(set(self.run_completer(make_parser(), cmd)), set(output))
+
+    def test_remainder_after_positional(self):
+        for nargs in (None, "*", "+"):
+            choices = ["baz", "--forward"]
+            for command, expected in (
+                ("prog --f", ["--foo "]),
+                ("prog bar ", choices if nargs is None else ["bar", *choices]),
+                ("prog bar --f", ["--forward "]),
+                ("prog bar --foo ", choices),
+            ):
+                with self.subTest(nargs=nargs, command=command):
+                    parser = ArgumentParser()
+                    parser.add_argument("--foo", action="store_true")
+                    parser.add_argument("command", choices=["bar"], nargs=nargs)
+                    parser.add_argument("args", choices=choices, nargs=argparse.REMAINDER)
+                    self.assertCountEqual(self.run_completer(parser, command), expected)
 
     def test_skipped_completer(self):
         parser = ArgumentParser(add_help=False)

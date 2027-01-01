@@ -309,6 +309,10 @@ class IntrospectiveArgumentParser(ArgumentParser):
                 else:
                     _num_consumed_args[action] = arg_strings_pattern[start_index : start_index + arg_count].count("A")
                 # End added by argcomplete
+                # Added by argcomplete: once positional parsing has started, a trailing
+                # REMAINDER captures options even before it has received its first value.
+                if action.nargs == REMAINDER and action is positionals[-1] and selected_pattern:
+                    self._options_ended = True
                 start_index += arg_count
                 take_action(action, args)
 
