@@ -464,6 +464,42 @@ class TestArgcomplete(unittest.TestCase):
         self.assertEqual(self.run_completer(parser, "prog --color --value "), ["True "])
         self.assertEqual(self.run_completer(parser, "prog --no-color --value "), ["False "])
 
+    def test_completers_see_extend_values(self):
+        def c_value(prefix, parsed_args, **kwargs):
+            return [",".join(parsed_args.tag or []) or "none"]
+
+        parser = ArgumentParser(add_help=False)
+        parser.add_argument("--tag", action="extend", nargs="+")
+        parser.add_argument("--value").completer = c_value
+
+        self.assertEqual(self.run_completer(parser, "prog --value "), ["none "])
+        self.assertEqual(self.run_completer(parser, "prog --tag a --value "), ["a "])
+        self.assertEqual(self.run_completer(parser, "prog --tag a b --tag c --value "), ["a,b,c "])
+
+    def test_exclusive_keeps_accumulative_options(self):
+        cases = (
+            ({"action": "append"}, "prog --tag a --t"),
+            ({"action": "append_const", "const": "x"}, "prog --tag --t"),
+            ({"action": "extend", "nargs": "+"}, "prog --tag a --t"),
+            ({"action": "count", "default": 0}, "prog --tag --t"),
+        )
+        for kwargs, command in cases:
+            with self.subTest(kwargs=kwargs):
+                parser = ArgumentParser(add_help=False)
+                parser.add_argument("--tag", **kwargs)
+                self.assertEqual(
+                    self.run_completer(parser, command, completer=ExclusiveCompletionFinder()),
+                    ["--tag "],
+                )
+
+        # A plain store option is still suppressed after use.
+        parser = ArgumentParser(add_help=False)
+        parser.add_argument("--tag")
+        self.assertEqual(
+            self.run_completer(parser, "prog --tag a --t", completer=ExclusiveCompletionFinder()),
+            [""],
+        )
+
     def test_completer_consumed_arguments(self):
         parser = ArgumentParser()
         action_calls = []

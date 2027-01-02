@@ -26,6 +26,7 @@ safe_actions = {
     argparse._AppendAction,
     argparse._AppendConstAction,
     argparse._CountAction,
+    argparse._ExtendAction,
 }
 
 
@@ -703,7 +704,14 @@ class ExclusiveCompletionFinder(CompletionFinder):
         if not CompletionFinder._action_allowed(action, parser):
             return False
 
-        append_classes = (argparse._AppendAction, argparse._AppendConstAction)
+        # Accumulative actions remain useful after first use: each occurrence
+        # adds to the value instead of replacing it.
+        append_classes = (
+            argparse._AppendAction,
+            argparse._AppendConstAction,
+            argparse._CountAction,
+            argparse._ExtendAction,
+        )
         if action._orig_class in append_classes:
             return True
 
